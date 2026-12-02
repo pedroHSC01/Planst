@@ -1,0 +1,153 @@
+# Planst
+
+A desktop study app in the style of Gemini Notebook / NotebookLM, built with **Tauri 2 + Rust**.
+It brings three study skills together in one place:
+
+| Where in the app | Skill | What it does |
+|---|---|---|
+| Chat › **Notebook** | study-notebook | Answers only from your sources, with clickable citations like `[F1, p. 3]` |
+| Chat › **Guided study** | guided-study | Socratic tutor: diagnosis, a step-by-step path, one question at a time, a ladder of hints |
+| **Studio** panel | study-notebook + flashcards-quiz | Briefing, study guide, FAQ, timeline, mind map, glossary, podcast script, report, **flashcards** (Leitner spaced repetition + Anki export) and **quiz** (with "Explain" and a per-topic diagnosis) |
+
+## Interface languages
+
+The interface comes in **Brazilian Portuguese** and **English**. Pick one in Settings (⚙) › **Language**:
+`Português (Brasil)`, `English` or `System` (follows your `LANG`). The AI answers in the interface language.
+
+## AI providers
+
+Planst does not depend on Claude alone. In Settings (⚙) › **AI provider** you choose who it talks to:
+
+| Group | Provider | What you need |
+|---|---|---|
+| Subscription | **Claude Code CLI** (default) | `claude` installed and logged in with your Pro/Max account. No extra cost; it counts against your plan limit |
+| Cloud | **Anthropic API** | An `sk-ant-…` key (console.anthropic.com), billed per use |
+| Cloud | **OpenAI** | A key from platform.openai.com |
+| Cloud | **Google Gemini** | A key from Google AI Studio (has a free tier) |
+| Cloud | **OpenRouter** | One key gives access to many models from many vendors |
+| Cloud | **DeepSeek**, **Groq**, **Mistral** | A key from each service |
+| On your computer | **Ollama** / **LM Studio** | The program running and a downloaded model. Free and offline |
+| Advanced | **Other OpenAI-compatible** | Base URL (`…/v1`), a model and, if the server asks for it, a key |
+
+Each provider keeps its own model and key, so you can switch between them without retyping anything.
+For providers without a fixed model list, type the model name or use **Load models**, which asks the
+provider itself what is available. Keys are stored only in `~/.local/share/br.pepo.estudario/settings.json`
+(permission 600) and never pass through the embedded browser: every call goes out from Rust.
+
+> The prompts were written and tested with Claude. Other models work, but small ones (especially local
+> ones) may get the JSON format of flashcards, quiz and mind map wrong. If that happens, generate again
+> or use a larger model.
+
+### Example: Ollama, free and offline
+
+```bash
+curl -fsSL https://ollama.com/install.sh | sh
+ollama pull llama3.2          # or qwen2.5, gemma3, mistral…
+```
+Then: Settings › AI provider › **Ollama (local)** › Load models › pick one › Save.
+
+## Install (Zorin OS / Ubuntu 24.04 or Debian 12+)
+
+Everything the app uses is already in this repository: the frontend libraries (marked, DOMPurify) and the
+fonts live in `frontend/vendor/` and `frontend/fonts/`, and the prompts of the three skills are plain
+markdown files in `frontend/skills/`. You do not need to install any skill or download anything from a
+CDN. Only the system tools are missing, and the script below installs them:
+
+```bash
+git clone git@github.com:<your-user>/planst.git
+cd planst
+./scripts/install-dependencies.sh      # apt (WebKitGTK, GTK, poppler) + Rust via rustup, if missing
+```
+
+Then pick an AI provider (see the section above). The most common ones:
+
+- **Claude Code CLI (uses the Pro/Max subscription):** install Node.js 18+ and run
+  `npm install -g @anthropic-ai/claude-code`, then run `claude` once to log in (leave with `/exit`).
+- **Any provider with an API key** (Anthropic, OpenAI, Gemini, OpenRouter…): nothing to install,
+  paste the key in Settings › AI provider.
+- **Ollama / LM Studio:** install the program and download a model.
+
+Run the app (it compiles the first time, which takes a few minutes):
+
+```bash
+cd src-tauri
+cargo run --release
+```
+
+`pdftotext` (package `poppler-utils`) is optional: without it, the app uses the PDF extractor built into Rust.
+
+### Build a `.deb` / AppImage installer (when you want one)
+
+```bash
+cargo install tauri-cli --version "^2" --locked
+cd src-tauri && cargo tauri build
+# output: src-tauri/target/release/bundle/
+```
+
+> If the app says it could not find `claude`, open Settings and paste the path that
+> `which claude` prints in the terminal. Apps started from the GNOME menu do not always inherit the terminal's PATH.
+
+## Tests
+
+```bash
+cd src-tauri && cargo test                          # CLI/SSE parsers and prompt assembly
+node tests/check-frontend.mjs                       # every skill file exists; pt-BR and English have the same keys
+python3 -m pip install -r tests/requirements.txt    # only for the end-to-end test
+python3 -m playwright install chromium
+python3 tests/e2e.py                                # full flow in the browser, with the mock; screenshots in tests/shots/
+```
+
+To test the CLI bridge without spending usage: Settings › Claude Code path → `tests/fake-claude.sh`.
+
+## Editing the skills
+
+How Planst teaches and answers is not in the code: every prompt is a markdown file in `frontend/skills/`
+(one folder per skill, plus `shared/` for the pieces they have in common). The frontend is built into the app,
+so after editing run `cargo run --release` again (or reload the browser preview below). The file format, the `{{variables}}` and `{{> includes}}`, and how to add a new
+output are documented in [`frontend/skills/README.md`](frontend/skills/README.md).
+
+## Structure
+
+```
+planst/
+  scripts/           install-dependencies.sh
+  tests/             cargo test lives in Rust; check-frontend.mjs, e2e.py (Playwright) and fake-claude.sh are here
+  src-tauri/         Rust backend: notebooks (JSON), PDF extraction, bridge to the AI providers
+    src/ai/          AI providers: catalog, Claude CLI, Anthropic API, OpenAI-compatible, cancellation
+    src/i18n.rs      language resolution and the Rust-side messages in both languages
+    src/settings.rs  active provider + each provider's model/key/address + language (migrates the old format)
+    src/extract.rs   pdftotext → pdf-extract (fallback), marks [[page N]]
+    src/storage.rs   ~/.local/share/br.pepo.estudario/notebooks/*.json
+  frontend/          plain HTML/CSS/JS (ES modules), no bundler
+    skills/          the prompts, as markdown: edit these to change how the app teaches and answers
+    locales/         interface texts: en.js and pt-BR.js (same keys)
+    js/i18n.js       t(), language selection, static-HTML translation
+    js/skills.js     loads the skill files and fills in their placeholders
+    js/prompts.js    builds each prompt from the skill files
+    js/practice.js   Leitner, quiz/flashcard JSON parsing, Anki export
+    js/migrate.js    upgrades notebooks saved by older versions
+    js/mock-tauri.js lets you open the frontend in a browser without Rust (to check the visuals)
+```
+
+To check only the visuals, without compiling: `python3 -m http.server -d frontend 8765` and open http://localhost:8765
+(the mock answers with sample content).
+
+## Theme
+
+The app opens in the **dark theme**. The ☀/☾ button at the top switches between light and dark, and in
+Settings › Theme you can choose **System**, which follows your desktop's light/dark mode. The colors live in
+`frontend/styles.css`, in the `:root[data-theme="dark"]` block.
+
+## Shortcuts
+
+`Enter` sends · `Shift+Enter` adds a line break · `Ctrl+K` focuses the chat · Flashcards: `Space` flips, `1` missed, `2` got it · Quiz: `1`–`4` pick the option.
+
+## Third-party licenses
+
+Libraries and fonts included in the repository, with their licenses: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Screenshots
+
+| Notebook | Flashcards | Quiz | Guided study | Dark theme |
+|---|---|---|---|---|
+| ![](docs/notebook.png) | ![](docs/flashcards.png) | ![](docs/quiz.png) | ![](docs/guided-study.png) | ![](docs/dark-theme.png) |

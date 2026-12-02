@@ -1,0 +1,23 @@
+# Rust / Tauri
+src-tauri/target/
+src-tauri/gen/
+
+# Tests
+tests/shots/
+__pycache__/
+*.pyc
+
+# Executables and packages (not versioned)
+*.deb
+*.AppImage
+*.rpm
+
+# Editor / system
+.vscode/
+.idea/
+.DS_Store
+*.swp
+
+# Working copies of the Alethe orchestrator
+.alethe/
+.claude/

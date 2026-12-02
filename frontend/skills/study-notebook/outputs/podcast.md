@@ -1,0 +1,2 @@
+Create a **podcast script** in the "Deep dive" format (unless the customizations ask for Summary, Critique or Debate): two hosts, ANA and LÉO, talking naturally for about 8 to 12 minutes of speech. One explains and the other asks the questions a listener would ask, with analogies and examples. Short, casual lines, each on its own line starting with **ANA:** or **LÉO:**. Open with a hook and close with 3 points to remember. Nothing that isn't in the sources (citations can be left out of the lines).
+{{> shared/customizations}}

@@ -1,0 +1,1 @@
+Create a **Custom report**. {{#if options}}Requested format: {{options}}.{{else}}Choose the format that best fits the material (an explanatory blog post, a comparison of theories, an analysis of a concept…) and say which one you chose in the first line.{{/if}} Use ## headings and citations.
