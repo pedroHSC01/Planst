@@ -28,6 +28,8 @@ pub struct Settings {
     pub max_tokens: u32,
     /// Interface language: `"system"` (default), `"pt-BR"` or `"en"`.
     pub language: String,
+    /// Download updates automatically (AppImage only). Default: true.
+    pub auto_update: bool,
     pub providers: BTreeMap<String, ProviderSettings>,
 }
 
@@ -37,6 +39,7 @@ impl Default for Settings {
             provider: catalog::DEFAULT_PROVIDER.into(),
             max_tokens: DEFAULT_MAX_TOKENS,
             language: LANG_SYSTEM.into(),
+            auto_update: true,
             providers: BTreeMap::new(),
         }
     }
@@ -156,6 +159,7 @@ fn masked_view_for(s: &Settings, effective: Lang) -> Value {
         "maxTokens": s.max_tokens,
         "language": s.language,
         "effectiveLanguage": effective.code(),
+        "autoUpdate": s.auto_update,
         "providers": providers,
     })
 }
@@ -344,6 +348,17 @@ mod tests {
             assert_eq!(on_disk["language"], lang);
             assert_eq!(parse(&on_disk).language, lang);
         }
+    }
+
+    #[test]
+    fn auto_update_defaults_to_true_and_round_trips() {
+        assert!(parse(&json!({"provider": "claude-cli"})).auto_update, "old settings files get updates");
+        assert!(merge_for_save(&Settings::default(), &json!({}), EN).unwrap().auto_update);
+        let off = merge_for_save(&Settings::default(), &json!({"autoUpdate": false}), EN).unwrap();
+        let on_disk: Value = serde_json::from_slice(&serde_json::to_vec_pretty(&off).unwrap()).unwrap();
+        assert_eq!(on_disk["autoUpdate"], false);
+        assert!(!parse(&on_disk).auto_update);
+        assert_eq!(masked_view(&off)["autoUpdate"], false);
     }
 
     #[test]

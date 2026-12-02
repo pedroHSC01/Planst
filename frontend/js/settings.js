@@ -4,6 +4,7 @@ import { state } from "./store.js";
 import { h, btn, openDialog, toast } from "./util.js";
 import { THEMES, getTheme, setTheme } from "./theme.js";
 import { LANGUAGES, t } from "./i18n.js";
+import { appInfo, checkAndInstall } from "./updates.js";
 
 // Claude Code CLI model aliases and how they are shown
 const CLI_MODELS = { sonnet: "Sonnet", opus: "Opus", haiku: "Haiku" };
@@ -45,6 +46,8 @@ export async function openSettings() {
   const byId = Object.fromEntries(providers.map((p) => [p.id, p]));
   let current = byId[s.provider] ? s.provider : providers[0]?.id;
   let languageDraft = s.language || "system";
+  let autoUpdateDraft = s.autoUpdate !== false;
+  const info = await appInfo();
   let drafts = {};
   const seed = () => {
     drafts = {};
@@ -178,7 +181,7 @@ export async function openSettings() {
   const collect = ({ withLanguage = false } = {}) => {
     capture();
     const { effectiveLanguage, ...rest } = s;
-    const out = { ...rest, provider: current, providers: {}, language: withLanguage ? languageDraft : (s.language || "system") };
+    const out = { ...rest, provider: current, providers: {}, language: withLanguage ? languageDraft : (s.language || "system"), autoUpdate: autoUpdateDraft };
     for (const id of Object.keys({ ...(s.providers || {}), ...drafts })) {
       const { apiKeySet, ...fieldsOf } = { ...(s.providers?.[id] || {}), ...(drafts[id] || {}) };
       out.providers[id] = fieldsOf;
@@ -210,6 +213,30 @@ export async function openSettings() {
     } finally { testBtn.disabled = false; }
   } });
 
+  // Updates: only the AppImage can update itself; the other builds just show their version.
+  const autoBox = h("input", { type: "checkbox", id: "set-auto-update" });
+  autoBox.checked = autoUpdateDraft;
+  autoBox.disabled = !info.updatable;
+  autoBox.addEventListener("change", () => { autoUpdateDraft = autoBox.checked; });
+  const checkBtn = btn(t("updates.check"), { onClick: async () => {
+    checkBtn.disabled = true;
+    try { await checkAndInstall(); } finally { checkBtn.disabled = false; }
+  } });
+  checkBtn.disabled = !info.updatable;
+  const updatesField = h("fieldset", { class: "field" }, h("legend", { text: t("updates.label") }),
+    h("p", { class: "hint", text: t("updates.version", { version: info.version }) }),
+    h("label", { class: "check-row" }, autoBox, h("span", { text: t("updates.auto") })),
+    h("div", { class: "row" }, checkBtn),
+    h("p", { class: "hint", text: info.updatable ? t("updates.hint") : t("updates.notAppImage") }));
+
+  // Skills: the user's editable copy of the prompts (kept across updates).
+  const skillsBtn = btn(t("skills.open"), { onClick: async () => {
+    try { await invoke("skills_open_folder"); } catch (e) { toast(String(e), { error: true }); }
+  } });
+  const skillsField = h("fieldset", { class: "field" }, h("legend", { text: t("skills.label") }),
+    h("div", { class: "row" }, skillsBtn),
+    h("p", { class: "hint", text: t("skills.hint") }));
+
   openDialog({
     title: t("settings.title"),
     cls: "settings",
@@ -221,6 +248,8 @@ export async function openSettings() {
       h("div", { class: "field" }, h("label", { for: "set-provider", text: t("settings.provider.label") }), select, desc),
       fields,
       h("div", { class: "test-row" }, testBtn, result),
+      skillsField,
+      updatesField,
     ],
     actions: [
       { label: t("common.cancel"), kind: "ghost" },

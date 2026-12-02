@@ -76,12 +76,14 @@ export const uid = (p = "n") => `${p}_${Date.now().toString(36)}${Math.random().
 export const basename = (p) => String(p).split(/[\\/]/).pop();
 export const slug = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "note";
 
-export function toast(message, { error = false, action } = {}) {
+/** Short notice at the bottom. `persistent` keeps it until the user acts on it or closes it. */
+export function toast(message, { error = false, action, persistent = false } = {}) {
   const box = document.getElementById("toasts");
   const el = h("div", { class: `toast${error ? " error" : ""}` }, h("span", { text: message }));
   if (action) el.append(h("button", { type: "button", class: "toast-act", text: action.label, onClick: () => { action.onClick(); el.remove(); } }));
+  if (persistent) el.append(h("button", { type: "button", class: "toast-act", "aria-label": t("common.close"), text: "×", onClick: () => el.remove() }));
   box.append(el);
-  setTimeout(() => el.remove(), action ? 7000 : error ? 6500 : 3500);
+  if (!persistent) setTimeout(() => el.remove(), action ? 7000 : error ? 6500 : 3500);
 }
 
 /** Opens a modal <dialog>. actions: [{label, kind, onClick(close) -> false keeps it open}] */

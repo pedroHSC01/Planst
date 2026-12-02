@@ -9,6 +9,25 @@ It brings three study skills together in one place:
 | Chat › **Guided study** | guided-study | Socratic tutor: diagnosis, a step-by-step path, one question at a time, a ladder of hints |
 | **Studio** panel | study-notebook + flashcards-quiz | Briefing, study guide, FAQ, timeline, mind map, glossary, podcast script, report, **flashcards** (Leitner spaced repetition + Anki export) and **quiz** (with "Explain" and a per-topic diagnosis) |
 
+## Download
+
+Get `Planst_<version>_amd64.AppImage` from the [latest release](https://github.com/pedroHSC01/planst/releases/latest), then:
+
+```bash
+chmod +x Planst_*_amd64.AppImage
+./Planst_*_amd64.AppImage
+```
+
+It runs on any recent x86-64 Linux desktop. For PDFs, `pdftotext` (package `poppler-utils`) gives the best text;
+without it the app uses its built-in extractor. To pick an AI provider, see below.
+
+### Updates
+
+The AppImage updates itself: a few seconds after it opens (and every 6 hours while it stays open) it checks the
+latest release, downloads the new version in the background, checks its signature and asks you to restart.
+Turn it off in Settings › **Updates**. Updates never touch your data, which lives outside the AppImage in
+`~/.local/share/br.pepo.estudario/`: notebooks, settings and your edited skills.
+
 ## Interface languages
 
 The interface comes in **Brazilian Portuguese** and **English**. Pick one in Settings (⚙) › **Language**:
@@ -46,7 +65,7 @@ ollama pull llama3.2          # or qwen2.5, gemma3, mistral…
 ```
 Then: Settings › AI provider › **Ollama (local)** › Load models › pick one › Save.
 
-## Install (Zorin OS / Ubuntu 24.04 or Debian 12+)
+## Build from source (Zorin OS / Ubuntu 24.04 or Debian 12+)
 
 Everything the app uses is already in this repository: the frontend libraries (marked, DOMPurify) and the
 fonts live in `frontend/vendor/` and `frontend/fonts/`, and the prompts of the three skills are plain
@@ -54,7 +73,7 @@ markdown files in `frontend/skills/`. You do not need to install any skill or do
 CDN. Only the system tools are missing, and the script below installs them:
 
 ```bash
-git clone git@github.com:<your-user>/planst.git
+git clone https://github.com/pedroHSC01/planst.git
 cd planst
 ./scripts/install-dependencies.sh      # apt (WebKitGTK, GTK, poppler) + Rust via rustup, if missing
 ```
@@ -76,13 +95,25 @@ cargo run --release
 
 `pdftotext` (package `poppler-utils`) is optional: without it, the app uses the PDF extractor built into Rust.
 
-### Build a `.deb` / AppImage installer (when you want one)
+### Build an AppImage yourself
 
 ```bash
 cargo install tauri-cli --version "^2" --locked
-cd src-tauri && cargo tauri build
-# output: src-tauri/target/release/bundle/
+cd src-tauri && cargo run --release        # just run it
 ```
+
+Bundles are signed for the updater, so `cargo tauri build` needs a signing key. Generate your own with
+`cargo tauri signer generate -w ~/.tauri/planst.key`, put the public key in `tauri.conf.json` ›
+`plugins.updater.pubkey`, and build with `TAURI_SIGNING_PRIVATE_KEY="$(cat ~/.tauri/planst.key)"`.
+
+### Publishing a new version (maintainers)
+
+1. Add a `## <version>` section to [CHANGELOG.md](CHANGELOG.md) and commit it.
+2. Run `scripts/release.sh <version>` (for example `scripts/release.sh 0.2.0`).
+
+The script sets the version, runs the tests, builds the signed AppImage, writes `latest.json` and publishes the
+GitHub release. Every installed AppImage picks it up on its next check. The private key
+(`~/.tauri/planst.key`) must never be committed; keep a backup, because without it installed apps cannot update.
 
 > If the app says it could not find `claude`, open Settings and paste the path that
 > `which claude` prints in the terminal. Apps started from the GNOME menu do not always inherit the terminal's PATH.
@@ -101,19 +132,29 @@ To test the CLI bridge without spending usage: Settings › Claude Code path →
 
 ## Editing the skills
 
-How Planst teaches and answers is not in the code: every prompt is a markdown file in `frontend/skills/`
-(one folder per skill, plus `shared/` for the pieces they have in common). The frontend is built into the app,
-so after editing run `cargo run --release` again (or reload the browser preview below). The file format, the `{{variables}}` and `{{> includes}}`, and how to add a new
-output are documented in [`frontend/skills/README.md`](frontend/skills/README.md).
+How Planst teaches and answers is not in the code: every prompt is a markdown file (one folder per skill, plus
+`shared/` for the pieces they have in common).
+
+- **In the installed app:** Settings › **Skills** › *Open the skills folder* opens your own copy
+  (`~/.local/share/br.pepo.estudario/skills/`). Edit a file and restart the app. Files you edit are kept
+  when Planst updates; if an update changes a file you edited, the new version is saved next to it as
+  `<name>.new.md`. Delete a file to restore the default.
+- **In the repository:** the defaults live in `frontend/skills/`. The frontend is built into the app, so after
+  editing run `cargo run --release` again (or reload the browser preview below).
+
+The file format, the `{{variables}}` and `{{> includes}}`, and how to add a new output are documented in
+[`frontend/skills/README.md`](frontend/skills/README.md).
 
 ## Structure
 
 ```
 planst/
-  scripts/           install-dependencies.sh
+  scripts/           install-dependencies.sh, release.sh (publishes a version)
   tests/             cargo test lives in Rust; check-frontend.mjs, e2e.py (Playwright) and fake-claude.sh are here
   src-tauri/         Rust backend: notebooks (JSON), PDF extraction, bridge to the AI providers
     src/ai/          AI providers: catalog, Claude CLI, Anthropic API, OpenAI-compatible, cancellation
+    src/updater.rs   automatic updates from GitHub Releases (AppImage)
+    src/skills.rs    the user's editable copy of the skills, kept across updates
     src/i18n.rs      language resolution and the Rust-side messages in both languages
     src/settings.rs  active provider + each provider's model/key/address + language (migrates the old format)
     src/extract.rs   pdftotext → pdf-extract (fallback), marks [[page N]]
@@ -125,6 +166,7 @@ planst/
     js/skills.js     loads the skill files and fills in their placeholders
     js/prompts.js    builds each prompt from the skill files
     js/practice.js   Leitner, quiz/flashcard JSON parsing, Anki export
+    js/updates.js    checks, downloads and offers to restart for a new version
     js/migrate.js    upgrades notebooks saved by older versions
     js/mock-tauri.js lets you open the frontend in a browser without Rust (to check the visuals)
 ```
@@ -141,6 +183,10 @@ Settings › Theme you can choose **System**, which follows your desktop's light
 ## Shortcuts
 
 `Enter` sends · `Shift+Enter` adds a line break · `Ctrl+K` focuses the chat · Flashcards: `Space` flips, `1` missed, `2` got it · Quiz: `1`–`4` pick the option.
+
+## License
+
+Planst is released under the [MIT License](LICENSE).
 
 ## Third-party licenses
 

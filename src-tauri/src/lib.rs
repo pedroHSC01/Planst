@@ -2,12 +2,16 @@ mod ai;
 mod extract;
 mod i18n;
 mod settings;
+mod skills;
 mod storage;
+mod updater;
 
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(ai::AppState::default())
+        .manage(updater::UpdateState::default())
         .invoke_handler(tauri::generate_handler![
             storage::list_notebooks,
             storage::create_notebook,
@@ -24,6 +28,12 @@ pub fn run() {
             ai::ai_list_models,
             ai::ai_send,
             ai::ai_cancel,
+            skills::skills_sync,
+            skills::skills_open_folder,
+            updater::app_info,
+            updater::update_check,
+            updater::update_download,
+            updater::app_restart,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Planst");

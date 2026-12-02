@@ -1,6 +1,7 @@
 [package]
 name = "planst"
 version = "0.1.0"
+license = "MIT"
 description = "Planst: a study notebook app with AI"
 edition = "2021"
 
@@ -20,3 +21,4 @@ tokio = { version = "1", features = ["process", "io-util", "macros", "time", "sy
 reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
 futures-util = "0.3"
 pdf-extract = "0.9"
+tauri-plugin-updater = "2"

@@ -199,6 +199,13 @@ const handlers = {
   },
   ai_send: ({ requestId, system, messages }) => { stream(requestId, pickReply(system, messages)); return null; },
   ai_cancel: ({ requestId }) => { clearTimeout(timers.get(requestId)); timers.delete(requestId); return null; },
+  // the browser has no user skills folder: the bundled files are used as they are
+  skills_sync: ({ bundled }) => ({ files: bundled, conflicts: [], edited: [] }),
+  skills_open_folder: () => { throw new Error("The skills folder only exists in the installed app."); },
+  app_info: () => ({ version: "0.1.0", updatable: false }),
+  update_check: () => null,
+  update_download: () => null,
+  app_restart: () => { location.reload(); return null; },
 };
 
 window.__TAURI__ = {

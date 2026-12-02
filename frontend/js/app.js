@@ -1,5 +1,6 @@
 // Entry point: loads the mock outside Tauri, sets the language, wires the modules and switches between home and notebook.
 import { invoke } from "./api.js";
+import { toast } from "./util.js";
 import { state, on, emit, save, closeNotebook } from "./store.js";
 import { svg } from "./icons.js";
 import { initLayout, resetLayout } from "./layout.js";
@@ -11,6 +12,7 @@ import { openSettings, refreshConnection } from "./settings.js";
 import { initTheme } from "./theme.js";
 import { t, setLanguage, resolveLanguage, applyI18n } from "./i18n.js";
 import { loadSkills } from "./skills.js";
+import { initUpdates } from "./updates.js";
 import { isUntitled } from "./migrate.js";
 
 const $ = (id) => document.getElementById(id);
@@ -24,7 +26,7 @@ async function boot() {
   state.languagePref = pref;
   setLanguage(resolveLanguage(state.settings?.effectiveLanguage || pref));
   applyI18n();
-  await loadSkills();
+  const skills = await loadSkills();
 
   initTheme();
   $("btn-settings").innerHTML = svg("sliders", 20);
@@ -69,6 +71,11 @@ async function boot() {
   });
 
   refreshConnection();
+  // an update changed a skill the user had edited: their version stays, the new one sits beside it
+  if (skills.conflicts.length) {
+    toast(t("skills.conflicts", { count: skills.conflicts.length, files: skills.conflicts.map((p) => `${p}.new.md`).join(", ") }), { persistent: true });
+  }
+  initUpdates();
   renderHome();
 }
 

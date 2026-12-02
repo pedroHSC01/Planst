@@ -54,7 +54,16 @@ The "Explain" files list their own variables in the comment at the top.
 2. Add its path (without `.md`) to `FILES` in `js/skills.js`.
 3. Use it from `js/prompts.js` with `render("folder/name", vars)`.
 
-## Seeing your changes
+## Editing the skills of the installed app
+
+The installed app keeps its own copy of these files in `~/.local/share/br.pepo.estudario/skills/`
+(Settings › Skills › *Open the skills folder*). Edits there win over the bundled files and survive updates:
+an untouched file follows each new version, an edited one is kept, and when an update changes a file you
+edited, the new version is written next to it as `<name>.new.md`. Delete a file to restore the default.
+If an edited file breaks a prompt (an include that does not exist, for example), the app falls back to
+the bundled version of that prompt.
+
+## Seeing your changes in the repository
 
 The frontend is built into the app, so after editing run `cd src-tauri && cargo run --release` again.
 For a quick look without the backend, run `python3 -m http.server -d frontend 8765`, open
