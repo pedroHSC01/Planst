@@ -1,4 +1,6 @@
 mod ai;
+#[cfg(target_os = "linux")]
+mod desktop;
 mod extract;
 mod i18n;
 mod settings;
@@ -13,6 +15,14 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(ai::AppState::default())
         .manage(updater::UpdateState::default())
+        .setup(|_app| {
+            #[cfg(target_os = "linux")]
+            {
+                let handle = _app.handle().clone();
+                std::thread::spawn(move || desktop::integrate(&handle));
+            }
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             storage::list_notebooks,
             storage::create_notebook,

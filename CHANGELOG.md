@@ -2,6 +2,25 @@
 
 `scripts/release.sh <version>` publishes the section of the matching version as the release notes.
 
+## Unreleased
+
+**English**
+
+- **Icon in the dock and in the app menu (Linux).** The AppImage now adds Planst to the app menu, with its
+  icon, the first time it runs. Before, the dock showed a generic icon because nothing linked the window to
+  Planst. If the AppImage moves, the entry follows it; if it is deleted, the entry disappears.
+- The source files now all have names Windows accepts, and the checks catch a bad one before a release
+  (the 0.2.0 Windows build first failed on `aux.js`, a reserved name on Windows).
+
+**Português**
+
+- **Ícone no dock e no menu de aplicativos (Linux).** O AppImage agora adiciona o Planst ao menu de
+  aplicativos, com o ícone, na primeira vez que abre. Antes, o dock mostrava um ícone genérico porque nada
+  ligava a janela ao Planst. Se o AppImage mudar de lugar, a entrada acompanha; se for apagado, ela some.
+- Todos os arquivos do código agora têm nomes que o Windows aceita, e as verificações pegam um nome ruim
+  antes de lançar (a versão de Windows da 0.2.0 falhou na primeira vez por causa do `aux.js`, um nome
+  reservado no Windows).
+
 ## 0.2.0
 
 **English**

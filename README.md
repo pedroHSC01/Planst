@@ -81,6 +81,11 @@ chmod +x Planst_*_amd64.AppImage
 It runs on any recent x86-64 Linux desktop. For PDFs, `pdftotext` (package `poppler-utils`) gives the best text;
 without it the app uses its built-in extractor. To pick an AI provider, see below.
 
+The first time it runs, the AppImage adds Planst to the app menu with its icon
+(`~/.local/share/applications/planst.desktop`), so you can open it from there and pin it to the dock. If you
+move the AppImage, the entry follows it the next time you open it; if you delete it, the entry disappears.
+File managers still show the AppImage file itself with a generic icon: that is normal for AppImages.
+
 ### Updates
 
 The Linux AppImage updates itself: a few seconds after it opens (and every 6 hours while it stays open) it checks the
@@ -217,6 +222,7 @@ planst/
   src-tauri/         Rust backend: notebooks (JSON), PDF extraction, bridge to the AI providers
     src/ai/          AI providers: catalog, Claude CLI, Anthropic API, OpenAI-compatible, cancellation
     src/updater.rs   automatic updates from GitHub Releases (AppImage)
+    src/desktop.rs   AppImage desktop integration: app menu entry and icon (Linux)
     src/skills.rs    the user's editable copy of the skills, kept across updates
     src/i18n.rs      language resolution and the Rust-side messages in both languages
     src/settings.rs  active provider + each provider's model/key/address + language (migrates the old format)
