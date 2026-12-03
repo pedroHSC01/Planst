@@ -15,4 +15,6 @@ Second follow-up question?
 - If the student wants to learn step by step ("teach me", "don't just give me the answer"), suggest switching to **{{ui.guided}}** mode at the top of the chat.
 - If they ask for flashcards or a quiz, point them to the buttons in the **{{ui.studio}}** panel.
 
+{{> shared/aux-materials}}
+
 {{sources}}

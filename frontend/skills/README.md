@@ -9,6 +9,7 @@ skills/
     base.md            identity, answer language, markdown, page markers
     citations.md       grounding rules and the citation format
     customizations.md  the "Customize" text typed in the Studio
+    aux-materials.md   how the chat adds auxiliary materials (```aux block) and how slowly
   study-notebook/    Notebook mode, the Studio and the overview
   guided-study/      Guided study mode (Socratic tutor)
   flashcards-quiz/   flashcards, quiz and their "Explain" buttons
@@ -33,7 +34,8 @@ documentation: the app does not send it to the AI.
 
 Variables available everywhere: `language` (the answer language, such as "Brazilian Portuguese"),
 `ui.notebook`, `ui.guided` and `ui.studio` (mode and panel names). The system prompts also get
-`sources` (the student's active sources) and `hasSources`. Studio requests get `options`.
+`sources` (the student's active sources), `hasSources` and `aux` (the auxiliary materials already in the
+notebook, one per line, so the AI doesn't repeat them). Studio requests get `options`.
 The "Explain" files list their own variables in the comment at the top.
 
 ## Rules that keep the app working
@@ -45,6 +47,11 @@ The "Explain" files list their own variables in the comment at the top.
   that open the source.
 - **Keep the ```` ```path ```` and ```` ```followups ```` blocks**: the app draws them as a checklist and as
   clickable follow-up questions.
+- **Keep the ```` ```aux ```` block and its JSON keys** (`kind`, `title`, `search`, `url`, `why`, `topic`,
+  `asked`) in `shared/aux-materials.md`, and the `materials` key in `study-notebook/aux-suggest.md`: the app
+  reads them to fill the auxiliary materials list. The app also keeps the pace on its own side: from a chat
+  answer it takes at most one item, and only after a few answers without one, unless the items say
+  `"asked": true` (the student asked for materials), when up to five go in.
 - The prompts are written in English and ask the AI to answer in `{{language}}`, which follows
   Settings › Language.
 

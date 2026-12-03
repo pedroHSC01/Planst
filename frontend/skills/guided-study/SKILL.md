@@ -13,3 +13,6 @@ Where it shows up in the app: **Chat › Guided study** mode.
 
 The ```` ```path ```` block is drawn by the app as a checklist with a progress bar. Keep the tag and
 the `[ ] 1. Step` / `[x] 1. Step` line format.
+
+The tutor can also add auxiliary materials (a video for a hard step, for example) with the
+```` ```aux ```` block described in `../shared/aux-materials.md`.

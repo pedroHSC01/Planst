@@ -9,6 +9,20 @@ It brings three study skills together in one place:
 | Chat › **Guided study** | guided-study | Socratic tutor: diagnosis, a step-by-step path, one question at a time, a ladder of hints |
 | **Studio** panel | study-notebook + flashcards-quiz | Briefing, study guide, FAQ, timeline, mind map, glossary, podcast script, report, **flashcards** (Leitner spaced repetition + Anki export) and **quiz** (with "Explain" and a per-topic diagnosis) |
 
+## Sources and auxiliary materials
+
+- **Sources** are what the AI answers from: PDFs, text and Markdown files, pasted notes and **web pages**.
+  *Add URL* downloads a page (or a PDF link), keeps its main text without menus and footers, and remembers
+  the address so you can open the original. Pages built only with JavaScript or behind a login have little
+  text to read; for those, copy the text and use *Paste text*.
+- **Auxiliary materials** (bottom of the Sources panel) are videos, pages, articles, books, courses,
+  exercises and tools from *outside* your sources. They are never used in the answers. The AI adds them
+  little by little while you chat: at most one at a time, and only every few answers, so the list stays
+  short. Ask for more in the chat ("any videos on this?") or with *Suggest more*, and add your own with
+  *Add link*. The AI can't browse the web, so instead of making up links it gives a search: videos open
+  as a YouTube search and the rest as a web search; only stable pages (such as Wikipedia) get a direct link.
+  A page from the list can become a source with one click. A video link pasted in *Add URL* goes to this list.
+
 ## Download
 
 From the [latest release](https://github.com/pedroHSC01/planst/releases/latest):
@@ -171,6 +185,7 @@ planst/
     src/i18n.rs      language resolution and the Rust-side messages in both languages
     src/settings.rs  active provider + each provider's model/key/address + language (migrates the old format)
     src/extract.rs   pdftotext → pdf-extract (fallback), marks [[page N]]
+    src/web.rs       web pages as sources (download + main text), link previews, opening links in the browser
     src/storage.rs   ~/.local/share/br.pepo.estudario/notebooks/*.json
   frontend/          plain HTML/CSS/JS (ES modules), no bundler
     skills/          the prompts, as markdown: edit these to change how the app teaches and answers
@@ -179,6 +194,7 @@ planst/
     js/skills.js     loads the skill files and fills in their placeholders
     js/prompts.js    builds each prompt from the skill files
     js/practice.js   Leitner, quiz/flashcard JSON parsing, Anki export
+    js/aux.js        auxiliary materials: reading the AI's ```aux blocks, pacing, the list in the Sources panel
     js/updates.js    checks, downloads and offers to restart for a new version
     js/migrate.js    upgrades notebooks saved by older versions
     js/mock-tauri.js lets you open the frontend in a browser without Rust (to check the visuals)

@@ -4,16 +4,21 @@ import { state, emit, on, save } from "./store.js";
 import { h, btn, iconBtn, toast, openDialog, confirmDialog, fmtChars, basename } from "./util.js";
 import { setFlag, setCollapsed } from "./layout.js";
 import { t } from "./i18n.js";
+import { auxSection, addLink, resetAuxView } from "./aux.js";
 
 const body = () => document.getElementById("sources-body");
 // "[[page 3]]" in new sources, "[[página 3]]" in notebooks saved before the English version
 const PAGE_SPLIT = /\s*\[\[(?:page|página) (\d+)\]\]\s*/;
 let readerId = null;
-let progress = []; // {name, status: "reading" | "error", msg}
+let progress = []; // {name, status: "reading" | "error", msg, readingMsg}
+/** Video sites: a video has no text to study, so its link goes to the auxiliary materials. */
+const VIDEO_URL = /^(?:https?:\/\/)?(?:[\w-]+\.)*(?:youtube\.com|youtu\.be|youtube-nocookie\.com|vimeo\.com|dailymotion\.com)(?:[/?#]|$)/i;
 
 export function initSources() {
-  on("notebook:open", () => { readerId = null; progress = []; setFlag("reader-open", false); render(); });
+  on("notebook:open", () => { readerId = null; progress = []; resetAuxView(); setFlag("reader-open", false); render(); });
   on("sources", () => { if (state.notebook) render(); });
+  on("aux", () => { if (state.notebook && !readerId) render(); });
+  on("sources:addUrl", ({ url }) => addUrl(url));
 }
 
 function nextSourceId(nb) {
@@ -22,9 +27,10 @@ function nextSourceId(nb) {
   return `F${nb.sourceSeq}`;
 }
 
-export function addSource({ title, kind, text }) {
+export function addSource({ title, kind, text, url }) {
   const nb = state.notebook;
   const src = { id: nextSourceId(nb), title, kind, text, chars: text.length, enabled: true, addedAt: new Date().toISOString() };
+  if (url) src.url = url;
   nb.sources.push(src);
   save();
   emit("sources");
@@ -75,6 +81,58 @@ function pasteDialog() {
   setTimeout(() => text.focus(), 30);
 }
 
+/** Downloads a page or PDF from the web and adds it as a source. */
+async function addUrl(url) {
+  url = String(url || "").trim();
+  if (!url) return;
+  const nb = state.notebook;
+  if (VIDEO_URL.test(url)) { videoAsAux(url); return; }
+  if (nb.sources.some((s) => s.url && sameUrl(s.url, url))) { toast(t("sources.url.duplicate")); return; }
+  if (readerId) closeReader();
+  const item = { name: url.replace(/^https?:\/\//i, ""), status: "reading", readingMsg: t("sources.url.reading") };
+  progress.push(item);
+  render();
+  try {
+    const r = await invoke("fetch_url", { url });
+    if (!r.text || !r.text.trim()) throw new Error(t("sources.noText"));
+    if (nb !== state.notebook) return;
+    addSource({ title: r.title || item.name, kind: r.kind || "web", text: r.text, url: r.url || url });
+    progress = progress.filter((p) => p !== item);
+    render();
+    emit("sources:added");
+  } catch (e) {
+    item.status = "error";
+    item.msg = String(e?.message || e);
+    if (nb === state.notebook) render();
+  }
+}
+
+const sameUrl = (a, b) => a.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "") === b.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
+
+async function videoAsAux(url) {
+  const ok = await confirmDialog({ title: t("sources.url.videoTitle"), message: t("sources.url.videoMessage"), confirmLabel: t("sources.url.videoConfirm") });
+  if (!ok) return;
+  try { if (await addLink(url)) toast(t("aux.linkAdded")); } catch (e) { toast(String(e?.message || e), { error: true }); }
+}
+
+function urlDialog() {
+  const url = h("input", { type: "url", id: "src-url", placeholder: "https://…", autocomplete: "off", spellcheck: "false" });
+  const msg = h("p", { class: "field-msg", role: "alert" });
+  openDialog({
+    title: t("sources.url.title"),
+    body: [h("p", { class: "hint", text: t("sources.url.help") }), h("label", { for: "src-url", text: t("sources.url.label") }), url, msg],
+    actions: [
+      { label: t("common.cancel"), kind: "ghost" },
+      { label: t("sources.url.add"), kind: "primary", onClick: () => {
+        if (!url.value.trim()) { msg.textContent = t("sources.url.empty"); url.focus(); return false; }
+        addUrl(url.value);
+      } },
+    ],
+  });
+  url.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); url.closest("dialog").querySelector(".btn.primary").click(); } });
+  setTimeout(() => url.focus(), 30);
+}
+
 async function removeSource(src) {
   const ok = await confirmDialog({
     title: t("sources.remove.title", { id: src.id }), message: t("sources.remove.message", { title: src.title }),
@@ -109,24 +167,25 @@ function render() {
   root.append(listView(nb));
 }
 
-/** "pdf", "text", "md" or "pasted text", from sources.kind.<kind>; an unknown kind is shown as is. */
+/** "pdf", "text", "md", "pasted text" or "web page", from sources.kind.<kind>; an unknown kind is shown as is. */
 function kindLabel(kind) {
-  return ["pdf", "text", "md", "paste"].includes(kind) ? t(`sources.kind.${kind}`) : kind;
+  return ["pdf", "text", "md", "paste", "web"].includes(kind) ? t(`sources.kind.${kind}`) : kind;
 }
 
 function listView(nb) {
   const wrap = h("div", { class: "src-list-view" });
   wrap.append(h("div", { class: "src-actions" },
     btn(t("sources.add"), { icon: "plus", kind: "primary", onClick: addFiles }),
+    btn(t("sources.addUrl"), { icon: "link", onClick: urlDialog }),
     btn(t("sources.pasteText"), { icon: "paste", onClick: pasteDialog })));
   for (const p of progress) {
     wrap.append(h("div", { class: `src-progress ${p.status}`, role: "status" },
       p.status === "reading" ? h("span", { class: "spinner", "aria-hidden": "true" }) : null,
-      h("span", { class: "src-progress-txt" }, h("strong", { text: p.name }), h("span", { text: p.status === "reading" ? t("sources.reading") : p.msg })),
+      h("span", { class: "src-progress-txt" }, h("strong", { text: p.name }), h("span", { text: p.status === "reading" ? p.readingMsg || t("sources.reading") : p.msg })),
       p.status === "error" ? iconBtn("close", t("sources.dismiss"), () => { progress = progress.filter((x) => x !== p); render(); }) : null));
   }
   if (!nb.sources.length) {
-    wrap.append(h("p", { class: "empty-note", text: t("sources.empty") }));
+    wrap.append(h("p", { class: "empty-note", text: t("sources.empty") }), auxSection(nb));
     return wrap;
   }
   const allOn = nb.sources.every((s) => s.enabled);
@@ -150,7 +209,7 @@ function listView(nb) {
           h("span", { class: "src-meta", text: `${kindLabel(s.kind)} · ${fmtChars(s.chars ?? s.text.length)}` }))),
       iconBtn("trash", t("sources.removeAria", { id: s.id }), () => removeSource(s), "danger-hover")));
   }
-  wrap.append(ul);
+  wrap.append(ul, auxSection(nb));
   return wrap;
 }
 
@@ -159,6 +218,11 @@ function readerView(src) {
   wrap.append(h("div", { class: "reader-head" },
     btn(t("common.back"), { icon: "back", kind: "ghost", onClick: closeReader }),
     h("div", { class: "reader-title" }, h("span", { class: "src-id", text: src.id }), h("strong", { text: src.title }))));
+  if (src.url) {
+    wrap.append(h("div", { class: "reader-url" },
+      h("span", { class: "reader-url-text", title: src.url, text: src.url.replace(/^https?:\/\/(www\.)?/i, "") }),
+      btn(t("sources.url.open"), { icon: "external", kind: "ghost small", onClick: () => invoke("open_url", { url: src.url }).catch((e) => toast(String(e?.message || e), { error: true })) })));
+  }
   const doc = h("article", { class: "reader-text", tabindex: "0", "aria-label": t("sources.readerText", { title: src.title }) });
   const parts = String(src.text).split(PAGE_SPLIT);
   if (parts[0].trim()) doc.append(h("div", { class: "page-text", text: parts[0].trim() }));

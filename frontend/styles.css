@@ -75,7 +75,7 @@ ul, ol { padding: 0; list-style: none; }
 .icon-btn:hover { background: var(--paper); color: var(--ink); }
 .icon-btn.danger-hover:hover { color: var(--error-text); }
 label { display: block; font-weight: 700; font-size: var(--text-1); margin: 12px 0 4px; }
-input[type="text"], input[type="password"], select, textarea {
+input[type="text"], input[type="url"], input[type="password"], select, textarea {
   width: 100%; padding: 8px 10px; border: 1px solid var(--rule); border-radius: var(--radius-ctl); background: var(--sheet); color: var(--ink);
 }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); width: 18px; height: 18px; margin: 0; flex: none; }
@@ -170,6 +170,35 @@ textarea { resize: vertical; line-height: 1.5; }
 .reader-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .reader-title strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .reader-text { flex: 1; overflow: auto; padding: 8px 22px 40px; font: 400 var(--text-2)/1.7 var(--font-reading); }
+.reader-url { display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 16px; border-bottom: 1px solid var(--rule); font-size: var(--text-1); color: var(--ink-2); }
+.reader-url-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ===== Auxiliary materials (Sources panel and chat card) ===== */
+.aux { margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--rule); }
+.aux-head { display: flex; align-items: center; gap: 8px; }
+.aux-heading { font-size: var(--text-2); font-weight: 700; }
+.aux-count { padding: 0 7px; border-radius: 999px; background: var(--paper); color: var(--ink-2); font-size: var(--text-1); font-weight: 700; }
+.aux .empty-note { margin-top: 8px; }
+.aux-list { margin-top: 8px; }
+.aux-item { display: flex; align-items: flex-start; gap: 2px; border-radius: var(--radius-ctl); }
+.aux-item:hover { background: var(--paper); }
+.aux-item > .icon-btn { margin-top: 6px; }
+.aux-open { display: flex; align-items: flex-start; gap: 10px; flex: 1; min-width: 0; padding: 8px 6px; border: 0; background: transparent; text-align: left; }
+.aux-ico { flex: none; font-size: 17px; line-height: 1.3; }
+.aux-main { display: grid; gap: 2px; min-width: 0; }
+.aux-title { font-weight: 700; line-height: 1.35; }
+.aux-new { margin-left: 6px; padding: 0 6px; border-radius: 4px; background: var(--highlight); color: var(--on-highlight); font-size: 11px; font-weight: 700; vertical-align: 1px; }
+.aux-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); font-size: var(--text-1); }
+.aux-why { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--ink-2); font-size: var(--text-1); line-height: 1.4; }
+.aux-more { margin-top: 4px; }
+.aux-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.aux-actions .spinner { width: 12px; height: 12px; }
+.aux-inline { display: grid; gap: 6px; margin: 12px 0 4px; padding: 10px 12px; border: 1px dashed var(--rule); border-radius: var(--radius-ctl); font-family: var(--font-ui); }
+.aux-inline-head { margin: 0; color: var(--ink-2); font-size: var(--text-1); font-weight: 700; }
+.aux-chip { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 10px; border: 1px solid var(--rule); border-radius: var(--radius-ctl); background: var(--sheet); text-align: left; font-size: var(--text-1); }
+.aux-chip:hover { background: var(--highlight); border-color: var(--highlight); color: var(--on-highlight); }
+.aux-chip-title { flex: 1; min-width: 0; font-weight: 700; }
+.aux-chip-where { flex: none; color: inherit; opacity: .7; }
 .page-text { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 68ch; }
 .page-marker { display: flex; align-items: center; gap: 10px; margin: 22px 0 12px; font: 700 var(--text-1) var(--font-ui); color: var(--ink-2); scroll-margin-top: 8px; }
 .page-marker::before, .page-marker::after { content: ""; flex: 1; height: 1px; background: var(--rule); }

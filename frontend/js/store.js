@@ -33,6 +33,8 @@ export function normalize(nb) {
   nb.chats.notebook = Array.isArray(nb.chats.notebook) ? nb.chats.notebook : [];
   nb.chats.guided = Array.isArray(nb.chats.guided) ? nb.chats.guided : [];
   nb.overview = nb.overview || null;
+  nb.aux = Array.isArray(nb.aux) ? nb.aux.filter((m) => m && m.title) : [];
+  nb.auxDismissed = Array.isArray(nb.auxDismissed) ? nb.auxDismissed : [];
   return nb;
 }
 

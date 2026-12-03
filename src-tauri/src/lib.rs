@@ -5,6 +5,7 @@ mod settings;
 mod skills;
 mod storage;
 mod updater;
+mod web;
 
 pub fn run() {
     tauri::Builder::default()
@@ -21,6 +22,9 @@ pub fn run() {
             extract::pick_source_files,
             extract::extract_text,
             extract::save_text_file,
+            web::fetch_url,
+            web::link_preview,
+            web::open_url,
             settings::get_settings,
             settings::save_settings,
             ai::ai_providers,

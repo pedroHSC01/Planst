@@ -40,14 +40,24 @@ function common(extra = {}) {
   };
 }
 
-/** Chat › Notebook mode (skill study-notebook). */
-export function notebookSystem(sourcesBlock) {
-  return render("study-notebook/chat", common({ sources: sourcesBlock }));
+/** The auxiliary materials already in the notebook, one per line, for the `aux` variable. */
+export function auxList(items = []) {
+  return items.map((m) => `- [${m.kind}] ${m.title}`).join("\n");
+}
+
+/** Chat › Notebook mode (skill study-notebook). `aux` is the notebook's auxiliary materials. */
+export function notebookSystem(sourcesBlock, aux = []) {
+  return render("study-notebook/chat", common({ sources: sourcesBlock, aux: auxList(aux) }));
 }
 
 /** Chat › Guided study mode (skill guided-study). */
-export function guidedSystem(sourcesBlock, hasSources) {
-  return render("guided-study/tutor", common({ sources: sourcesBlock, hasSources }));
+export function guidedSystem(sourcesBlock, hasSources, aux = []) {
+  return render("guided-study/tutor", common({ sources: sourcesBlock, hasSources, aux: auxList(aux) }));
+}
+
+/** "Suggest more" in the auxiliary materials; the answer is JSON {materials: [...]}. */
+export function auxSuggestPrompt(aux = [], count = 3, topics = []) {
+  return render("study-notebook/aux-suggest", common({ count, aux: auxList(aux), topics: topics.join(", ") }));
 }
 
 /** System prompt for Studio outputs, the overview and the "Explain" buttons. */

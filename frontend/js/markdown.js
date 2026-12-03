@@ -11,14 +11,18 @@ const CITE_RE = /\[(F\d+)(?:\s*,\s*([^\]]*))?\]/g;
 // "p. 3" in English answers, "pág. 3" in old Portuguese ones
 const CITE_PAGE_RE = /p(?:ág)?\.?\s*(\d+)/i;
 
-export function renderInto(el, md, { chips = false } = {}) {
+/**
+ * `aux(blockText, index)` turns an ```aux block into an element (the chat's auxiliary materials card);
+ * without it, or when it returns null, the block is removed.
+ */
+export function renderInto(el, md, { chips = false, aux = null } = {}) {
   const html = marked.parse(String(md || ""));
   el.innerHTML = DOMPurify.sanitize(html, { USE_PROFILES: { html: true } });
-  enhance(el, { chips });
+  enhance(el, { chips, aux });
   return el;
 }
 
-function enhance(root, { chips }) {
+function enhance(root, { chips, aux }) {
   // external links don't work in the webview: they become plain text
   root.querySelectorAll("a").forEach((a) => {
     const s = document.createElement("span");
@@ -36,6 +40,11 @@ function enhance(root, { chips }) {
   // ```path (and the legacy ```trilha) becomes a checklist
   root.querySelectorAll("pre > code.language-path, pre > code.language-trilha").forEach((code) => {
     code.closest("pre").replaceWith(buildPath(code.textContent));
+  });
+  root.querySelectorAll("pre > code.language-aux").forEach((code, i) => {
+    const pre = code.closest("pre");
+    const card = aux ? aux(code.textContent, i) : null;
+    if (card) pre.replaceWith(card); else pre.remove();
   });
   buildFollowups(root, chips);
   if (chips) buildLegacyContinue(root);

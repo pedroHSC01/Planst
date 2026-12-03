@@ -12,6 +12,9 @@ Where it shows up in the app: **Chat › Notebook** mode, the **Studio** panel a
 | `chat.md` | system prompt of Notebook mode | `notebookSystem()` |
 | `studio.md` | system prompt of every Studio output, the overview and the "Explain" buttons | `studioSystem()` |
 | `overview.md` | the overview request (JSON) | `overviewPrompt()` |
+| `aux-suggest.md` | "Suggest more" in the auxiliary materials (JSON) | `auxSuggestPrompt()` |
 | `outputs/*.md` | one request per Studio button | `studioPrompt(item, options)` |
 
-The grounding rules live in `../shared/citations.md`, shared with the Studio.
+The grounding rules live in `../shared/citations.md`, shared with the Studio. How the chat adds
+auxiliary materials (videos, pages… from outside the sources) lives in `../shared/aux-materials.md`,
+shared with Guided study.

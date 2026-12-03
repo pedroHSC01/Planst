@@ -82,6 +82,17 @@ Quick commands: "easier", "harder", "another example", "skip it", "summarize", "
 
 Check question: what do you think a plant needs to get from its environment to do photosynthesis?`;
 
+const AUX_ONE = '```aux\n{"kind": "video", "title": "Photosynthesis animated", "search": "photosynthesis animation calvin cycle", "why": "Seeing the two phases moving makes them easier to remember.", "topic": "Calvin cycle"}\n```';
+const AUX_ASKED = '```aux\n' + [
+  { kind: "page", title: "Photosynthesis on Wikipedia", url: "https://en.wikipedia.org/wiki/Photosynthesis", why: "A full reference with diagrams.", topic: "Overview", asked: true },
+  { kind: "exercise", title: "Photosynthesis practice questions", search: "photosynthesis practice questions high school", why: "Practice with exam-style questions.", topic: "Review", asked: true },
+].map((o) => JSON.stringify(o)).join("\n") + "\n```";
+const AUX_SUGGEST = { materials: [
+  { kind: "video", title: "Light and dark phases in 10 minutes", search: "light phase dark phase photosynthesis class", why: "A short class that goes over both phases.", topic: "Phases" },
+  { kind: "article", title: "C4 and CAM plants compared", search: "C4 vs CAM plants comparison", why: "Goes deeper into the adaptations in F1.", topic: "Adaptations" },
+  { kind: "tool", title: "Photosynthesis simulator", search: "photosynthesis interactive simulation", why: "Change light and CO2 and watch the rate change.", topic: "Limiting factors" },
+] };
+
 /** Canned answers, picked by markers of the English skill texts in frontend/skills/. */
 function pickReply(system, msgs) {
   const last = msgs[msgs.length - 1]?.content || "";
@@ -92,12 +103,14 @@ function pickReply(system, msgs) {
   if (has("Create **flashcards**")) return json(CARDS);
   if (has("Create a **quiz**")) return json(QUIZ);
   if (has("Create a **Mind map**")) return json(MINDMAP);
+  if (has("auxiliary materials for this notebook")) return json(AUX_SUGGEST);
   if (has("got this quiz question wrong") || has("got this flashcard wrong")) {
     return "The right answer comes straight from the sources [F1, p. 2]. Think of it this way: the light phase **captures** energy, and the Calvin cycle **uses** that energy to make sugar.\n\nTip: light = light phase, Calvin = construction.";
   }
   if (system.includes("Guided Learning")) return GUIDED;
   if (has("Create a **")) return MD.replace(/```followups[\s\S]*?```/, "").trim();
-  return MD;
+  if (/materials|videos|materiais|vídeos/i.test(last)) return `Here are some materials to go further.\n\n${AUX_ASKED}`;
+  return `${MD}\n\n${AUX_ONE}`;
 }
 
 function stream(requestId, text) {
@@ -152,6 +165,17 @@ const handlers = {
   delete_notebook: ({ id }) => { LS.removeItem(`mock:nb:${id}`); LS.setItem("mock:ids", JSON.stringify(ids().filter((x) => x !== id))); return null; },
   pick_source_files: () => [`/home/user/Documents/photosynthesis${pickCount++ ? `-${pickCount}` : ""}.pdf`],
   extract_text: ({ path }) => ({ title: path.split("/").pop(), kind: "pdf", text: TEXT, chars: TEXT.length }),
+  fetch_url: ({ url }) => {
+    if (/youtube\.com|youtu\.be|vimeo\.com/i.test(url)) throw new Error("Videos have no text to study from, so they can't be a source.");
+    const full = /^https?:\/\//i.test(url) ? url : `https://${url}`;
+    return { title: "Photosynthesis - Encyclopedia", kind: "web", text: TEXT.replace(/\[\[page \d\]\]\n\n/g, ""), chars: TEXT.length, url: full };
+  },
+  link_preview: ({ url }) => {
+    const full = /^https?:\/\//i.test(url) ? url : `https://${url}`;
+    const video = /youtube\.com|youtu\.be|vimeo\.com/i.test(full);
+    return { title: video ? "Photosynthesis in 3 minutes" : "A useful page", site: new URL(full).hostname, kind: video ? "video" : "page", url: full };
+  },
+  open_url: ({ url }) => { window.__opened = [...(window.__opened || []), url]; return null; },
   save_text_file: ({ defaultName, content }) => {
     const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([content], { type: "text/plain" })), download: defaultName });
     a.click();

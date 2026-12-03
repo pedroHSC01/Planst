@@ -8,6 +8,7 @@ import { setFlag } from "./layout.js";
 import { job as ovJob, generateOverview, sourcesSig, hasActive, cancelOverview } from "./overview.js";
 import { buildSourcesBlock, notebookSystem, guidedSystem, MAX_SOURCE_CHARS } from "./prompts.js";
 import { t } from "./i18n.js";
+import { ingestAnswer, renderAuxInline, stripAux } from "./aux.js";
 
 // Quick commands of Guided study; the texts are chat.quick.<id>
 const QUICK = ["easier", "anotherExample", "quizMe", "summarize", "justAnswer"];
@@ -33,6 +34,7 @@ export function initChat() {
   on("notebook:closing", () => { pending?.req?.cancel(); cancelOverview(); });
   on("sources", () => { renderChat(false); });
   on("overview", () => renderChat(false));
+  on("aux", () => renderChat(false));
   on("sources:added", () => {
     const nb = state.notebook;
     if (nb.overview?.summary) return; // already there: the student refreshes it with the button
@@ -106,7 +108,7 @@ async function run() {
   const nb = state.notebook;
   const m = mode;
   const { block } = buildSourcesBlock(nb.sources);
-  const system = m === "guided" ? guidedSystem(block, hasActive(nb)) : notebookSystem(block);
+  const system = m === "guided" ? guidedSystem(block, hasActive(nb), nb.aux) : notebookSystem(block, nb.aux);
   const messages = nb.chats[m].slice(-30).map(({ role, content }) => ({ role, content }));
   while (messages.length && messages[0].role !== "user") messages.shift();
 
@@ -118,7 +120,10 @@ async function run() {
   pending.req = req;
   try {
     const text = await req;
-    nb.chats[m].push({ role: "assistant", content: text });
+    const msg = { role: "assistant", content: text };
+    const added = ingestAnswer(nb, text);
+    if (added.length) msg.aux = added.map((a) => a.id);
+    nb.chats[m].push(msg);
     save(nb);
   } catch (e) {
     if (e.name === "Cancelled") {
@@ -192,10 +197,10 @@ function userMsg(m) {
 
 function assistantMsg(m, prev) {
   const md = h("div", { class: "md prose" });
-  renderInto(md, m.content, { chips: true });
+  renderInto(md, m.content, { chips: true, aux: (_, i) => (i === 0 ? renderAuxInline(m.aux) : null) });
   const actions = h("div", { class: "msg-actions" },
     btn(t("common.copy"), { icon: "copy", kind: "ghost small", onClick: async () => {
-      try { await navigator.clipboard.writeText(m.content); toast(t("chat.copied")); } catch { toast(t("common.copyFailed"), { error: true }); }
+      try { await navigator.clipboard.writeText(stripAux(m.content)); toast(t("chat.copied")); } catch { toast(t("common.copyFailed"), { error: true }); }
     } }),
     btn(t("chat.saveNote"), { icon: "note", kind: "ghost small", onClick: () => saveAsNote(m, prev) }));
   return h("article", { class: "msg assistant" }, md, actions);
@@ -204,7 +209,7 @@ function assistantMsg(m, prev) {
 function saveAsNote(m, prev) {
   const nb = state.notebook;
   const q = prev?.role === "user" ? prev.content.replace(/\s+/g, " ").slice(0, 48) : "";
-  nb.notes.unshift({ id: uid("n"), kind: "note", title: t("chat.noteTitle", { text: q || shortDate() }), createdAt: new Date().toISOString(), content: m.content });
+  nb.notes.unshift({ id: uid("n"), kind: "note", title: t("chat.noteTitle", { text: q || shortDate() }), createdAt: new Date().toISOString(), content: stripAux(m.content) });
   save();
   emit("notes");
   toast(t("chat.noteSaved"));

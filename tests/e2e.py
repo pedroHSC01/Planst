@@ -81,6 +81,55 @@ try:
             pg.locator(".path").first.wait_for(timeout=2000)
         step("guided study", guided)
         pg.screenshot(path=f"{SHOTS}/guided.png")
+        def ask_nb(q):
+            pg.fill("#input", q)
+            pg.keyboard.press("Enter")
+            pg.wait_for_timeout(3000)
+        aux_count = lambda: pg.locator(".aux-count").inner_text() if pg.locator(".aux-count").count() else "0"
+        def aux_pacing():
+            pg.get_by_role("tab", name="Notebook").click()
+            pg.wait_for_timeout(300)
+            if pg.locator(".reader").count():
+                pg.locator("#sources-body").get_by_role("button", name="Back", exact=True).click()
+            assert aux_count() == "1", f"first answer should add 1 material, list has {aux_count()}"
+            assert pg.locator(".aux-inline").count() >= 1, "no auxiliary materials card in the chat"
+            ask_nb("What limits photosynthesis?")
+            assert aux_count() == "1", f"a second answer right away must not add more, list has {aux_count()}"
+            ask_nb("Any videos or materials to go further?")
+            assert aux_count() == "3", f"an explicit request should add the asked items, list has {aux_count()}"
+        step("aux materials arrive little by little", aux_pacing)
+        def aux_suggest():
+            pg.get_by_role("button", name="Suggest more").click()
+            pg.wait_for_timeout(2500)
+            assert aux_count() == "6", f"suggest more should add 3, list has {aux_count()}"
+            assert pg.locator(".aux-item").count() == 5, "the list should show 5 items before Show all"
+            pg.get_by_role("button", name="Show all (6)").click()
+            assert pg.locator(".aux-item").count() == 6
+            pg.locator(".aux-open").first.click()
+            pg.wait_for_timeout(200)
+            opened = pg.evaluate("window.__opened || []")
+            assert opened and opened[0].startswith("https://"), f"nothing opened: {opened}"
+        step("aux suggest more and open", aux_suggest)
+        pg.screenshot(path=f"{SHOTS}/aux.png")
+        def url_source():
+            pg.get_by_role("button", name="Add URL").click()
+            pg.fill("#src-url", "example.com/photosynthesis")
+            pg.get_by_role("dialog").get_by_role("button", name="Add", exact=True).click()
+            pg.wait_for_timeout(800)
+            pg.locator(".src-id", has_text="F2").wait_for(timeout=3000)
+            assert "web page" in pg.locator(".src-item").nth(1).inner_text()
+        step("add URL as a source", url_source)
+        def video_url():
+            pg.get_by_role("button", name="Add URL").click()
+            pg.fill("#src-url", "https://www.youtube.com/watch?v=abc123")
+            pg.get_by_role("dialog").get_by_role("button", name="Add", exact=True).click()
+            pg.wait_for_timeout(300)
+            pg.get_by_role("dialog").get_by_role("button", name="Add to materials").click()
+            pg.wait_for_timeout(800)
+            assert aux_count() == "7", f"the video should go to the materials, list has {aux_count()}"
+            assert pg.locator(".src-item").count() == 2, "a video must not become a source"
+        step("video URL goes to the materials", video_url)
+        pg.screenshot(path=f"{SHOTS}/url-source.png")
         def settings():
             pg.get_by_role("button", name="Settings", exact=True).click()
             pg.wait_for_timeout(400)

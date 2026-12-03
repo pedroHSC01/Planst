@@ -2,6 +2,32 @@
 
 `scripts/release.sh <version>` publishes the section of the matching version as the release notes.
 
+## Unreleased
+
+**English**
+
+- **Web pages as sources.** *Add URL* in the Sources panel downloads a page or a PDF link and adds its main
+  text as a source, without menus and footers. The source keeps its address, with a button to open the
+  original in the browser.
+- **Auxiliary materials.** A new list at the bottom of the Sources panel for videos, pages, articles, books,
+  courses, exercises and tools from outside your sources. The AI adds them little by little while you chat
+  (at most one at a time, every few answers), or more at once when you ask for them; *Suggest more* asks for
+  three new ones and *Add link* adds your own. Suggestions open as a YouTube or web search instead of
+  made-up links; a page can become a source with one click. The skills teach the models to use the list
+  (`shared/aux-materials.md`, `study-notebook/aux-suggest.md`).
+
+**Português**
+
+- **Páginas da web como fontes.** *Adicionar URL* no painel Fontes baixa uma página ou um link de PDF e
+  adiciona o texto principal como fonte, sem menus nem rodapés. A fonte guarda o endereço, com um botão para
+  abrir o original no navegador.
+- **Materiais auxiliares.** Uma lista nova no fim do painel Fontes para vídeos, páginas, artigos, livros,
+  cursos, exercícios e ferramentas de fora das suas fontes. A IA adiciona aos poucos enquanto você conversa
+  (no máximo um por vez, a cada algumas respostas), ou mais de uma vez quando você pede; *Sugerir mais* pede
+  três novos e *Adicionar link* adiciona os seus. As sugestões abrem como busca no YouTube ou na web, em vez
+  de links inventados; uma página vira fonte com um clique. As skills ensinam os modelos a usar a lista
+  (`shared/aux-materials.md`, `study-notebook/aux-suggest.md`).
+
 ## 0.1.1
 
 **English**

@@ -70,7 +70,7 @@ pub fn split_pdftotext(raw: &str) -> Vec<String> {
     pages
 }
 
-fn pdf_pages(path: &str, lang: Lang) -> Result<Vec<String>, String> {
+pub(crate) fn pdf_pages(path: &str, lang: Lang) -> Result<Vec<String>, String> {
     let mut pdftotext = std::process::Command::new("pdftotext");
     #[cfg(windows)]
     {
