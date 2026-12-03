@@ -9,12 +9,20 @@ It brings three study skills together in one place:
 | Chat › **Guided study** | guided-study | Socratic tutor: diagnosis, a step-by-step path, one question at a time, a ladder of hints |
 | **Studio** panel | study-notebook + flashcards-quiz | Briefing, study guide, FAQ, timeline, mind map, glossary, podcast script, report, **flashcards** (Leitner spaced repetition + Anki export) and **quiz** (with "Explain" and a per-topic diagnosis) |
 
+![A notebook in Planst: sources on the left, the chat in the middle, the Studio on the right](docs/notebook.png)
+
+*A notebook: your sources on the left, the chat in the middle and the Studio on the right. When you add
+sources, the AI writes an overview with the main topics and questions to start with. The answers cite the
+sources they came from (`[F1]`, `[F2]`), and clicking a citation opens that source.*
+
 ## Sources and auxiliary materials
 
 - **Sources** are what the AI answers from: PDFs, text and Markdown files, pasted notes and **web pages**.
   *Add URL* downloads a page (or a PDF link), keeps its main text without menus and footers, and remembers
   the address so you can open the original. Pages built only with JavaScript or behind a login have little
   text to read; for those, copy the text and use *Paste text*.
+
+  ![The Add URL dialog](docs/add-url.png)
 - **Auxiliary materials** (bottom of the Sources panel) are videos, pages, articles, books, courses,
   exercises and tools from *outside* your sources. They are never used in the answers. The AI adds them
   little by little while you chat: at most one at a time, and only every few answers, so the list stays
@@ -22,6 +30,32 @@ It brings three study skills together in one place:
   *Add link*. The AI can't browse the web, so instead of making up links it gives a search: videos open
   as a YouTube search and the rest as a web search; only stable pages (such as Wikipedia) get a direct link.
   A page from the list can become a source with one click. A video link pasted in *Add URL* goes to this list.
+
+![Auxiliary materials in the chat and in the Sources panel](docs/auxiliary-materials.png)
+
+*In the first answer the AI added a single video, because it fit what was being explained. When the student
+asked for materials, it added two more at once. Each answer shows a card with what it added, and the list
+in the Sources panel keeps everything, with a "new" tag on what you haven't opened yet.*
+
+## Studying with the Studio and the tutor
+
+The **Studio** turns your sources into study material. Everything you generate is saved under *Saved notes*,
+so you can come back to it later.
+
+| Flashcards | Quiz |
+|---|---|
+| ![A flashcard showing its answer](docs/flashcards.png) | ![A quiz question answered wrong, with the explanation](docs/quiz.png) |
+| Flip the card (`Space`) and say whether you got it right. The cards you miss come back sooner (Leitner boxes), and *Export to Anki* saves them for Anki. | Each wrong option explains why it is wrong, and *Explain* asks the AI to go over the question with you. At the end you get a per-topic diagnosis. |
+
+![A mind map of the sources](docs/mind-map.png)
+
+*The mind map opens and closes branch by branch; clicking a topic asks the chat to explain it.*
+
+![Guided study: a study path with a check question](docs/guided-study.png)
+
+*In **Guided study** the tutor first checks what you already know, builds a path of short steps and asks a
+question at each one, instead of handing over the answer. The chips above the box ("easier", "another
+example", "test me"…) steer the lesson.*
 
 ## Download
 
@@ -62,6 +96,8 @@ The interface comes in **Brazilian Portuguese** and **English**. Pick one in Set
 ## AI providers
 
 Planst does not depend on Claude alone. In Settings (⚙) › **AI provider** you choose who it talks to:
+
+![The Settings window: theme, language, AI provider and model](docs/settings.png)
 
 | Group | Provider | What you need |
 |---|---|---|
@@ -209,6 +245,8 @@ The app opens in the **dark theme**. The ☀/☾ button at the top switches betw
 Settings › Theme you can choose **System**, which follows your desktop's light/dark mode. The colors live in
 `frontend/styles.css`, in the `:root[data-theme="dark"]` block.
 
+![Planst in the dark theme, with a mind map open](docs/dark-theme.png)
+
 ## Shortcuts
 
 `Enter` sends · `Shift+Enter` adds a line break · `Ctrl+K` focuses the chat · Flashcards: `Space` flips, `1` missed, `2` got it · Quiz: `1`–`4` pick the option.
@@ -220,9 +258,3 @@ Planst is released under the [MIT License](LICENSE).
 ## Third-party licenses
 
 Libraries and fonts included in the repository, with their licenses: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-## Screenshots
-
-| Notebook | Flashcards | Quiz | Guided study | Dark theme |
-|---|---|---|---|---|
-| ![](docs/notebook.png) | ![](docs/flashcards.png) | ![](docs/quiz.png) | ![](docs/guided-study.png) | ![](docs/dark-theme.png) |

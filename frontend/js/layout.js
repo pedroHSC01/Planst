@@ -21,6 +21,16 @@ export function initLayout() {
     setCollapsed(which, false);
     document.getElementById(`collapse-${which}`).addEventListener("click", () => setCollapsed(which, !hasFlag(`${which}-collapsed`)));
   }
+  // WebKitGTK keeps the Studio grid's row heights from the middle of the panel-width
+  // animation, so the cards' text spills over their borders. Lay the grid out again at the end.
+  ws().addEventListener("transitionend", (e) => {
+    if (e.target !== ws() || e.propertyName !== "grid-template-columns") return;
+    for (const g of ws().querySelectorAll(".studio-grid")) {
+      g.style.display = "block";
+      void g.offsetHeight;
+      g.style.display = "";
+    }
+  });
 }
 
 export function resetLayout() {

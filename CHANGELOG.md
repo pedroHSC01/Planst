@@ -2,7 +2,7 @@
 
 `scripts/release.sh <version>` publishes the section of the matching version as the release notes.
 
-## Unreleased
+## 0.2.0
 
 **English**
 
@@ -15,6 +15,8 @@
   three new ones and *Add link* adds your own. Suggestions open as a YouTube or web search instead of
   made-up links; a page can become a source with one click. The skills teach the models to use the list
   (`shared/aux-materials.md`, `study-notebook/aux-suggest.md`).
+- Fixed: after closing a flashcard deck, quiz or other note, the Studio cards could keep the wrong height and
+  their text spilled over the borders.
 
 **Português**
 
@@ -27,6 +29,8 @@
   três novos e *Adicionar link* adiciona os seus. As sugestões abrem como busca no YouTube ou na web, em vez
   de links inventados; uma página vira fonte com um clique. As skills ensinam os modelos a usar a lista
   (`shared/aux-materials.md`, `study-notebook/aux-suggest.md`).
+- Corrigido: depois de fechar flashcards, quiz ou outra nota, os cartões do Estúdio podiam ficar com a altura
+  errada e o texto vazava pelas bordas.
 
 ## 0.1.1
 
