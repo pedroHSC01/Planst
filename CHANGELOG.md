@@ -2,7 +2,7 @@
 
 `scripts/release.sh <version>` publishes the section of the matching version as the release notes.
 
-## Unreleased
+## 0.2.1
 
 **English**
 
