@@ -4,7 +4,7 @@ import { state, emit, on, save } from "./store.js";
 import { h, btn, iconBtn, toast, openDialog, confirmDialog, fmtChars, basename } from "./util.js";
 import { setFlag, setCollapsed } from "./layout.js";
 import { t } from "./i18n.js";
-import { auxSection, addLink, resetAuxView } from "./aux.js";
+import { auxSection, addLink, resetAuxView } from "./materials.js";
 
 const body = () => document.getElementById("sources-body");
 // "[[page 3]]" in new sources, "[[página 3]]" in notebooks saved before the English version

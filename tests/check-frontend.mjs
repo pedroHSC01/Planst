@@ -1,6 +1,8 @@
 // Frontend consistency checks, no dependencies. Run from anywhere: node tests/check-frontend.mjs
 //  (a) every prompt file listed in FILES (frontend/js/skills.js) exists in frontend/skills/
 //  (b) frontend/locales/en.js and pt-BR.js have exactly the same keys
+//  (c) every file in the repository has a name Windows accepts (the Windows build checks it out)
+import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -43,5 +45,20 @@ const onlyPt = [...pt].filter((k) => !en.has(k)).sort();
 for (const k of onlyEn) fail(`key only in en.js: ${k}`);
 for (const k of onlyPt) fail(`key only in pt-BR.js: ${k}`);
 if (onlyEn.length === 0 && onlyPt.length === 0) console.log(`ok   locales match (${en.size} keys)`);
+
+// Windows refuses these names with any extension (aux.js, con.md…), characters like : and *, and a
+// trailing dot or space; `git checkout` then fails on the Windows runner.
+const reserved = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$/i;
+let files = null;
+try {
+  files = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" }).split("\0").filter(Boolean);
+} catch {
+  console.log("skip file names (not a git checkout)");
+}
+if (files) {
+  const bad = files.filter((f) => f.split("/").some((part) => reserved.test(part) || /[<>:"|?*\\]/.test(part) || /[. ]$/.test(part)));
+  for (const f of bad) fail(`file name not allowed on Windows: ${f}`);
+  if (bad.length === 0) console.log(`ok   ${files.length} file names valid on Windows`);
+}
 
 process.exit(failed ? 1 : 0);

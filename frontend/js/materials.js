@@ -1,4 +1,4 @@
-// aux.js: the notebook's auxiliary materials: videos, pages and other resources from outside the
+// materials.js: the notebook's auxiliary materials: videos, pages and other resources from outside the
 // sources. The AI adds them a few at a time through ```aux blocks in its chat answers (see
 // skills/shared/aux-materials.md); the student can ask for more or add their own links.
 import { ask, invoke } from "./api.js";

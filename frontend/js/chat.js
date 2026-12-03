@@ -8,7 +8,7 @@ import { setFlag } from "./layout.js";
 import { job as ovJob, generateOverview, sourcesSig, hasActive, cancelOverview } from "./overview.js";
 import { buildSourcesBlock, notebookSystem, guidedSystem, MAX_SOURCE_CHARS } from "./prompts.js";
 import { t } from "./i18n.js";
-import { ingestAnswer, renderAuxInline, stripAux } from "./aux.js";
+import { ingestAnswer, renderAuxInline, stripAux } from "./materials.js";
 
 // Quick commands of Guided study; the texts are chat.quick.<id>
 const QUICK = ["easier", "anotherExample", "quizMe", "summarize", "justAnswer"];

@@ -230,7 +230,7 @@ planst/
     js/skills.js     loads the skill files and fills in their placeholders
     js/prompts.js    builds each prompt from the skill files
     js/practice.js   Leitner, quiz/flashcard JSON parsing, Anki export
-    js/aux.js        auxiliary materials: reading the AI's ```aux blocks, pacing, the list in the Sources panel
+    js/materials.js  auxiliary materials: reading the AI's ```aux blocks, pacing, the list in the Sources panel
     js/updates.js    checks, downloads and offers to restart for a new version
     js/migrate.js    upgrades notebooks saved by older versions
     js/mock-tauri.js lets you open the frontend in a browser without Rust (to check the visuals)

@@ -4,7 +4,8 @@
 #
 # Runs by itself when a release is published (scripts/release.sh), or by hand from the Actions tab:
 # with the tag of an existing release it attaches the files to it; with no tag it only builds the
-# current branch and keeps the files as a workflow artifact (a test build). The MSI can only be built on Windows (WiX), hence this job.
+# current branch and keeps the files as a workflow artifact (a test build). "ref" builds another
+# commit for that release, e.g. main after a fix, when the tag itself cannot be built on Windows. The MSI can only be built on Windows (WiX), hence this job.
 # Windows builds do not update themselves yet: the updater signing key stays on the maintainer's machine.
 name: Windows build
 on:
@@ -14,6 +15,10 @@ on:
     inputs:
       tag:
         description: "Tag of an existing release, e.g. v0.1.1 (empty: test build, nothing is published)"
+        required: false
+        default: ""
+      ref:
+        description: "Branch or commit to build instead of the tag (its version must match the tag)"
         required: false
         default: ""
 
@@ -29,7 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.release.tag_name || inputs.tag || github.ref }}
+          ref: ${{ github.event.release.tag_name || inputs.ref || inputs.tag || github.ref }}
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
