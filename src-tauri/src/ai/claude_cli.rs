@@ -10,7 +10,7 @@ use tauri::AppHandle;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::process::Command;
 
-use super::{content_text, emit_chunk, emit_done, emit_error, Resolved};
+use super::{content_text, emit_chunk, emit_done, emit_error, emit_tool, Resolved, ToolCall};
 use crate::i18n::Lang;
 use crate::tr;
 
@@ -109,6 +109,10 @@ pub fn build_stdin(messages: &[Value]) -> String {
 #[derive(Debug, PartialEq)]
 pub enum CliEvent {
     Chunk(String),
+    /// A new assistant turn starts (after a tool ran): its text is separated from the last one.
+    TurnStart,
+    /// The model called its web search; holds the query.
+    Searching(String),
     Error(String),
     Result { is_error: bool, text: String },
     Ignore,
@@ -148,6 +152,9 @@ pub fn parse_cli_line(line: &str, lang: Lang) -> CliEvent {
     match v.get("type").and_then(|t| t.as_str()) {
         Some("stream_event") => {
             let ev = &v["event"];
+            if ev["type"] == "message_start" {
+                return CliEvent::TurnStart;
+            }
             if ev["type"] == "content_block_delta" && ev["delta"]["type"] == "text_delta" {
                 if let Some(t) = ev["delta"]["text"].as_str() {
                     return CliEvent::Chunk(t.to_string());
@@ -166,7 +173,10 @@ pub fn parse_cli_line(line: &str, lang: Lang) -> CliEvent {
                 let text = content_text(&v["message"]["content"]);
                 return CliEvent::Error(map_cli_error(&code, &text, lang));
             }
-            CliEvent::Ignore
+            let search = v["message"]["content"].as_array().and_then(|blocks| {
+                blocks.iter().find(|b| b["type"] == "tool_use" && b["name"] == "WebSearch").map(|b| b["input"]["query"].as_str().unwrap_or("").to_string())
+            });
+            search.map(CliEvent::Searching).unwrap_or(CliEvent::Ignore)
         }
         Some("result") => CliEvent::Result {
             is_error: v.get("is_error").and_then(|b| b.as_bool()).unwrap_or(false),
@@ -223,7 +233,9 @@ pub async fn run(app: &AppHandle, id: &str, system: &str, messages: &[Value], r:
     hide_console(&mut cmd);
     cmd.args(["-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--system-prompt-file"])
         .arg(&sys_file)
-        .args(["--tools", "", "--no-session-persistence", "--strict-mcp-config", "--model"])
+        // only the web search, when it is on: the CLI's own WebSearch (it counts against the plan)
+        .args(if r.web_search { ["--tools", "WebSearch", "--allowedTools", "WebSearch"].as_slice() } else { ["--tools", ""].as_slice() })
+        .args(["--no-session-persistence", "--strict-mcp-config", "--model"])
         .arg(&r.model)
         .current_dir(&cwd)
         .stdin(Stdio::piped())
@@ -277,6 +289,16 @@ pub async fn run(app: &AppHandle, id: &str, system: &str, messages: &[Value], r:
                     acc.push_str(&t);
                     emit_chunk(app, id, &t);
                 }
+                CliEvent::TurnStart => {
+                    if !acc.is_empty() && !acc.ends_with("\n\n") {
+                        acc.push_str("\n\n");
+                        emit_chunk(app, id, "\n\n");
+                    }
+                }
+                CliEvent::Searching(query) => {
+                    let call = ToolCall { id: String::new(), name: crate::search::TOOL_NAME.into(), input: serde_json::json!({ "query": query }) };
+                    emit_tool(app, id, &call);
+                }
                 CliEvent::Error(m) => return emit_error(app, id, &m),
                 CliEvent::Result { is_error, text } => {
                     if is_error {
@@ -287,7 +309,8 @@ pub async fn run(app: &AppHandle, id: &str, system: &str, messages: &[Value], r:
                         };
                         return emit_error(app, id, &m);
                     }
-                    let final_text = if text.is_empty() { acc } else { text };
+                    // `result` holds only the last turn; the streamed text has the whole answer
+                    let final_text = if acc.trim().is_empty() { text } else { acc };
                     return emit_done(app, id, &final_text);
                 }
                 CliEvent::Ignore => {}
@@ -373,6 +396,15 @@ mod tests {
         );
         assert_eq!(map_cli_error("boom", "", EN), "Claude Code returned an error (boom).");
         assert_eq!(map_cli_error("boom", "x", Lang::PtBr), "O Claude Code retornou um erro (boom): x");
+    }
+
+    #[test]
+    fn cli_turns_and_web_search() {
+        assert_eq!(parse_cli_line(r#"{"type":"stream_event","event":{"type":"message_start","message":{}}}"#, EN), CliEvent::TurnStart);
+        let l = r#"{"type":"assistant","message":{"content":[{"type":"tool_use","name":"WebSearch","input":{"query":"roblox luau docs","mode":"standard"}}]}}"#;
+        assert_eq!(parse_cli_line(l, EN), CliEvent::Searching("roblox luau docs".into()));
+        let other = r#"{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Read","input":{}}]}}"#;
+        assert_eq!(parse_cli_line(other, EN), CliEvent::Ignore);
     }
 
     #[test]

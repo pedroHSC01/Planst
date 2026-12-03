@@ -14,6 +14,8 @@ const P = {
   close: '<path d="M5 5l10 10M15 5 5 15"/>',
   check: '<path d="m4.5 10.5 3.5 3.5 7.5-8"/>',
   note: '<path d="M5 3h6.5L16 7.5V17H5z"/><path d="M11.5 3v4.5H16"/>',
+  edit: '<path d="M12.5 4.5l3 3L7 16H4v-3z"/><path d="M11 6l3 3"/>',
+  search: '<circle cx="8.5" cy="8.5" r="4.5"/><path d="m12 12 4.5 4.5"/>',
   refresh: '<path d="M16 10a6 6 0 1 1-1.8-4.2M16 3.5v3.3h-3.3"/>',
   download: '<path d="M10 3.5v9M6 9l4 4 4-4M4 16.5h12"/>',
   file: '<path d="M5 3h6.5L16 7.5V17H5z"/><path d="M11.5 3v4.5H16M7.5 11h5M7.5 14h5"/>',

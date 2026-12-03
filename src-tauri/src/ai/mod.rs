@@ -52,6 +52,8 @@ pub struct Resolved {
     pub max_tokens: u32,
     /// Language of the messages for the user.
     pub lang: Lang,
+    /// Offer the `web_search` tool in this answer (the setting is on and the caller asked for it).
+    pub web_search: bool,
 }
 
 impl Resolved {
@@ -85,6 +87,7 @@ pub fn resolve(s: &Settings, id: &str, model_override: &str) -> Resolved {
         cli_path: saved.cli_path.trim().to_string(),
         max_tokens: s.max_tokens,
         lang: Lang::from_settings(s),
+        web_search: false,
     }
 }
 
@@ -159,19 +162,50 @@ pub(crate) fn with_detail(lang: Lang, msg: String, detail: &str) -> String {
     }
 }
 
-/// Reads the SSE stream to the end, emitting `ai-chunk` and finally `ai-done` or `ai-error`.
-/// `eof_is_done`: if the stream ends with accumulated text but without an end event, it counts as done.
-pub(crate) async fn stream_sse(
+/// One call to a tool that the model asked for. `input` is already parsed (`{}` when it was not JSON).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolCall {
+    pub id: String,
+    pub name: String,
+    pub input: Value,
+}
+
+/// How one round of streaming ended.
+#[derive(Debug, PartialEq)]
+pub enum Round {
+    /// The answer is complete; holds the text of this round.
+    Done(String),
+    /// The model stopped to call tools; holds the text of this round and the calls.
+    Tools(String, Vec<ToolCall>),
+}
+
+/// Turns SSE messages into events. Parsers that support tools keep the calls they have seen and
+/// answer `StreamEvent::ToolUse` when the round ends with them.
+pub(crate) trait RoundParser: Send {
+    fn event(&mut self, m: &SseMessage, lang: Lang) -> StreamEvent;
+    /// The tool calls of the round (taken once, when it ends).
+    fn take_calls(&mut self) -> Vec<ToolCall> {
+        Vec::new()
+    }
+}
+
+/// Most rounds a single answer may spend on tools before it must answer.
+pub(crate) const MAX_TOOL_ROUNDS: usize = 4;
+
+/// Reads one SSE round to the end, emitting `ai-chunk` as the text arrives. Errors are emitted
+/// here (`ai-error`) and give `None`; `ai-done` is left to the caller, which may start another round.
+/// `eof_is_done`: a stream that ends without an end event counts as done when it brought something.
+pub(crate) async fn stream_round(
     app: &AppHandle,
     id: &str,
     label: &str,
     lang: Lang,
     resp: reqwest::Response,
-    map: fn(&SseMessage, Lang) -> StreamEvent,
+    parser: &mut dyn RoundParser,
     eof_is_done: bool,
-) {
+) -> Option<Round> {
     let mut stream = resp.bytes_stream();
-    let mut parser = SseParser::default();
+    let mut sse = SseParser::default();
     let mut acc = String::new();
     while let Some(chunk) = stream.next().await {
         let bytes = match chunk {
@@ -182,29 +216,34 @@ pub(crate) async fn stream_sse(
                     "The connection to {label} was interrupted: {e}",
                     "A conexão com {label} foi interrompida: {e}"
                 );
-                return emit_error(app, id, &msg);
+                emit_error(app, id, &msg);
+                return None;
             }
         };
-        if apply_events(app, id, label, lang, &mut acc, parser.feed(&bytes), map) {
-            return;
+        if let Some(end) = apply_events(app, id, label, lang, &mut acc, sse.feed(&bytes), parser) {
+            return end;
         }
     }
-    if apply_events(app, id, label, lang, &mut acc, parser.finish(), map) {
-        return;
+    if let Some(end) = apply_events(app, id, label, lang, &mut acc, sse.finish(), parser) {
+        return end;
+    }
+    let calls = parser.take_calls();
+    if eof_is_done && !calls.is_empty() {
+        return Some(Round::Tools(acc, calls));
     }
     if eof_is_done && !acc.is_empty() {
-        emit_done(app, id, &acc);
-    } else {
-        let msg = tr!(
-            lang,
-            "The connection to {label} ended before the full answer. Try again.",
-            "A conexão com {label} terminou antes da resposta completa. Tente de novo."
-        );
-        emit_error(app, id, &msg);
+        return Some(Round::Done(acc));
     }
+    let msg = tr!(
+        lang,
+        "The connection to {label} ended before the full answer. Try again.",
+        "A conexão com {label} terminou antes da resposta completa. Tente de novo."
+    );
+    emit_error(app, id, &msg);
+    None
 }
 
-/// Applies the SSE messages; returns `true` when the request is already finished (done or error).
+/// Applies the SSE messages; `Some` when the round is over (`Some(None)` after an error).
 fn apply_events(
     app: &AppHandle,
     id: &str,
@@ -212,26 +251,94 @@ fn apply_events(
     lang: Lang,
     acc: &mut String,
     msgs: Vec<SseMessage>,
-    map: fn(&SseMessage, Lang) -> StreamEvent,
-) -> bool {
+    parser: &mut dyn RoundParser,
+) -> Option<Option<Round>> {
     for m in msgs {
-        match map(&m, lang) {
+        match parser.event(&m, lang) {
             StreamEvent::Chunk(t) => {
                 acc.push_str(&t);
                 emit_chunk(app, id, &t);
             }
-            StreamEvent::Done => {
-                emit_done(app, id, acc);
-                return true;
+            StreamEvent::Done => return Some(Some(Round::Done(std::mem::take(acc)))),
+            StreamEvent::ToolUse => {
+                let calls = parser.take_calls();
+                let text = std::mem::take(acc);
+                return Some(Some(if calls.is_empty() { Round::Done(text) } else { Round::Tools(text, calls) }));
             }
             StreamEvent::Error(msg) => {
                 emit_error(app, id, &tr!(lang, "Error reported by {label}: {msg}", "Erro reportado por {label}: {msg}"));
-                return true;
+                return Some(None);
             }
             StreamEvent::Ignore => {}
         }
     }
-    false
+    None
+}
+
+/// Tells the frontend that the AI is using a tool, so it can show "Searching the web: …".
+pub(crate) fn emit_tool(app: &AppHandle, id: &str, call: &ToolCall) {
+    let query = call.input["query"].as_str().unwrap_or("");
+    let _ = app.emit("ai-tool", json!({ "requestId": id, "name": call.name, "query": query }));
+}
+
+/// Runs a tool call and returns the text for the model.
+pub(crate) async fn run_tool(call: &ToolCall, lang: Lang) -> String {
+    if call.name == crate::search::TOOL_NAME {
+        crate::search::run_tool(&call.input, lang).await
+    } else {
+        json!({ "error": format!("Unknown tool: {}", call.name) }).to_string()
+    }
+}
+
+/// Separates the text of two rounds, so "Let me look that up." and the answer don't run together.
+/// Emits the separator as a chunk too, so the streamed text matches the final one.
+pub(crate) fn join_round(app: &AppHandle, id: &str, acc: &mut String, text: &str) {
+    if !acc.is_empty() && !text.is_empty() && !acc.ends_with("\n\n") {
+        acc.push_str("\n\n");
+        emit_chunk(app, id, "\n\n");
+    }
+    acc.push_str(text);
+}
+
+/// Parses the arguments of a tool call; text that is not a JSON object is taken as the query.
+pub(crate) fn parse_tool_input(raw: &str) -> Value {
+    match serde_json::from_str::<Value>(raw.trim()) {
+        Ok(v @ Value::Object(_)) => v,
+        _ if raw.trim().is_empty() => json!({}),
+        _ => json!({ "query": raw.trim() }),
+    }
+}
+
+/// Models that refused the tools, by provider, address and model, so the next answers skip them
+/// instead of failing first every time. Kept until the app closes.
+static NO_TOOLS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+fn tools_key(r: &Resolved) -> String {
+    format!("{}|{}|{}", r.preset.id, r.base_url, r.model)
+}
+
+/// Whether this answer offers the tools to the model.
+pub(crate) fn tools_enabled(r: &Resolved) -> bool {
+    r.web_search && !NO_TOOLS.lock().map(|l| l.contains(&tools_key(r))).unwrap_or(false)
+}
+
+pub(crate) fn mark_no_tools(r: &Resolved) {
+    if let Ok(mut l) = NO_TOOLS.lock() {
+        let k = tools_key(r);
+        if !l.contains(&k) {
+            l.push(k);
+        }
+    }
+}
+
+/// An HTTP error that means "this model or server does not take tools" (Ollama: "does not support
+/// tools"; OpenRouter: "No endpoints found that support tool use"; others mention functions).
+pub(crate) fn refuses_tools(status: u16, body: &str) -> bool {
+    if !matches!(status, 400 | 404 | 405 | 422 | 500 | 501) {
+        return false;
+    }
+    let low = body.to_lowercase();
+    low.contains("tool") || low.contains("function")
 }
 
 // ---------- status ----------
@@ -336,9 +443,11 @@ pub async fn ai_send(
     system: String,
     messages: Vec<Value>,
     model: Option<String>,
+    web_search: Option<bool>,
 ) -> Result<(), String> {
     let s = settings::load(&app);
-    let r = resolve(&s, &s.provider, model.as_deref().unwrap_or(""));
+    let mut r = resolve(&s, &s.provider, model.as_deref().unwrap_or(""));
+    r.web_search = s.web_search && web_search.unwrap_or(false);
     let lang = r.lang;
     let app2 = app.clone();
     let id = request_id.clone();

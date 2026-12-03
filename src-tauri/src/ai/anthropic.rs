@@ -5,7 +5,10 @@ use std::time::Duration;
 use tauri::AppHandle;
 
 use super::sse::{SseMessage, StreamEvent};
-use super::{emit_error, error_detail, http_client, preflight_http, stream_sse, with_detail, Resolved};
+use super::{
+    emit_done, emit_error, emit_tool, error_detail, http_client, join_round, mark_no_tools, parse_tool_input, preflight_http,
+    refuses_tools, run_tool, stream_round, tools_enabled, with_detail, Resolved, Round, RoundParser, ToolCall, MAX_TOOL_ROUNDS,
+};
 use crate::i18n::Lang;
 use crate::tr;
 
@@ -20,6 +23,83 @@ pub fn build_body(model: &str, max_tokens: u32, system: &str, messages: &[Value]
         "system": [{ "type": "text", "text": system, "cache_control": { "type": "ephemeral" } }],
         "messages": messages,
     })
+}
+
+/// The body of one round: the earlier rounds' messages (`extra`) after the conversation, and the
+/// tool only when the model may still call it.
+pub fn build_round_body(r: &Resolved, system: &str, messages: &[Value], extra: &[Value], offer_tools: bool) -> Value {
+    let mut all: Vec<Value> = messages.to_vec();
+    all.extend(extra.iter().cloned());
+    let mut body = build_body(&r.model, r.max_tokens, system, &all);
+    if offer_tools {
+        body["tools"] = json!([crate::search::tool_definition_anthropic()]);
+    }
+    body
+}
+
+/// The assistant turn that asked for the tools and the user turn with their results.
+pub fn tool_messages(text: &str, calls: &[ToolCall], results: &[String]) -> Vec<Value> {
+    let mut content: Vec<Value> = Vec::new();
+    if !text.is_empty() {
+        content.push(json!({ "type": "text", "text": text }));
+    }
+    content.extend(calls.iter().map(|c| json!({ "type": "tool_use", "id": c.id, "name": c.name, "input": c.input })));
+    let results: Vec<Value> = calls
+        .iter()
+        .zip(results)
+        .map(|(c, res)| json!({ "type": "tool_result", "tool_use_id": c.id, "content": res }))
+        .collect();
+    vec![json!({ "role": "assistant", "content": content }), json!({ "role": "user", "content": results })]
+}
+
+/// Parser of one round: text through `map_event`; `tool_use` blocks are collected and the round
+/// ends as `ToolUse` when the message stops for them.
+#[derive(Default)]
+pub struct Parser {
+    calls: Vec<(String, String, String)>, // id, name, input JSON as it arrives
+    current: Option<usize>,
+    wants_tools: bool,
+}
+
+impl RoundParser for Parser {
+    fn event(&mut self, m: &SseMessage, lang: Lang) -> StreamEvent {
+        let Ok(v) = serde_json::from_str::<Value>(&m.data) else { return StreamEvent::Ignore };
+        let ty = v.get("type").and_then(|t| t.as_str()).unwrap_or(&m.event);
+        match ty {
+            "content_block_start" => {
+                let b = &v["content_block"];
+                self.current = None;
+                if b["type"] == "tool_use" {
+                    let name = b["name"].as_str().unwrap_or("").to_string();
+                    let id = b["id"].as_str().unwrap_or("").to_string();
+                    self.calls.push((id, name, String::new()));
+                    self.current = Some(self.calls.len() - 1);
+                }
+                StreamEvent::Ignore
+            }
+            "content_block_delta" if v["delta"]["type"] == "input_json_delta" => {
+                if let (Some(i), Some(part)) = (self.current, v["delta"]["partial_json"].as_str()) {
+                    self.calls[i].2.push_str(part);
+                }
+                StreamEvent::Ignore
+            }
+            "message_delta" => {
+                if v["delta"]["stop_reason"] == "tool_use" {
+                    self.wants_tools = true;
+                }
+                StreamEvent::Ignore
+            }
+            "message_stop" if self.wants_tools && !self.calls.is_empty() => StreamEvent::ToolUse,
+            _ => map_event(m, lang),
+        }
+    }
+
+    fn take_calls(&mut self) -> Vec<ToolCall> {
+        std::mem::take(&mut self.calls)
+            .into_iter()
+            .map(|(id, name, input)| ToolCall { id, name, input: parse_tool_input(&input) })
+            .collect()
+    }
 }
 
 /// Interprets one SSE message from the Anthropic API.
@@ -92,25 +172,54 @@ pub async fn run(app: &AppHandle, id: &str, system: &str, messages: &[Value], r:
         Ok(c) => c,
         Err(m) => return emit_error(app, id, &m),
     };
-    let body = build_body(&r.model, r.max_tokens, system, messages);
-    let resp = match client
-        .post(format!("{}/v1/messages", r.base_url))
-        .header("x-api-key", &r.api_key)
-        .header("anthropic-version", VERSION)
-        .header("content-type", "application/json")
-        .json(&body)
-        .send()
-        .await
-    {
-        Ok(resp) => resp,
-        Err(e) => return emit_error(app, id, &connect_error(label, &e, lang)),
-    };
-    let status = resp.status().as_u16();
-    if status != 200 {
-        let text = resp.text().await.unwrap_or_default();
-        return emit_error(app, id, &http_error(label, status, &text, lang));
+    let mut tools = tools_enabled(r);
+    let mut extra: Vec<Value> = Vec::new();
+    let mut acc = String::new();
+    let mut round = 0;
+    loop {
+        let offer_tools = tools && round < MAX_TOOL_ROUNDS;
+        let body = build_round_body(r, system, messages, &extra, offer_tools);
+        let resp = match client
+            .post(format!("{}/v1/messages", r.base_url))
+            .header("x-api-key", &r.api_key)
+            .header("anthropic-version", VERSION)
+            .header("content-type", "application/json")
+            .json(&body)
+            .send()
+            .await
+        {
+            Ok(resp) => resp,
+            Err(e) => return emit_error(app, id, &connect_error(label, &e, lang)),
+        };
+        let status = resp.status().as_u16();
+        if status != 200 {
+            let text = resp.text().await.unwrap_or_default();
+            if offer_tools && extra.is_empty() && status != 401 && refuses_tools(status, &text) {
+                mark_no_tools(r);
+                tools = false;
+                continue;
+            }
+            return emit_error(app, id, &http_error(label, status, &text, lang));
+        }
+        let mut parser = Parser::default();
+        match stream_round(app, id, label, lang, resp, &mut parser, false).await {
+            None => return,
+            Some(Round::Done(text)) => {
+                join_round(app, id, &mut acc, &text);
+                return emit_done(app, id, &acc);
+            }
+            Some(Round::Tools(text, calls)) => {
+                join_round(app, id, &mut acc, &text);
+                let mut results = Vec::new();
+                for c in &calls {
+                    emit_tool(app, id, c);
+                    results.push(run_tool(c, lang).await);
+                }
+                extra.extend(tool_messages(&text, &calls, &results));
+                round += 1;
+            }
+        }
     }
-    stream_sse(app, id, label, lang, resp, map_event, false).await;
 }
 
 /// `data[].id` from the `GET /v1/models` response, in alphabetical order.
@@ -167,6 +276,46 @@ mod tests {
     fn events(chunks: &[&[u8]]) -> Vec<StreamEvent> {
         let mut p = SseParser::default();
         chunks.iter().flat_map(|c| p.feed(c)).map(|m| map_event(&m, Lang::En)).collect()
+    }
+
+    #[test]
+    fn tool_use_round() {
+        let stream = concat!(
+            "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{}}\n\n",
+            "event: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\n",
+            "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"Searching.\"}}\n\n",
+            "event: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"web_search\",\"input\":{}}}\n\n",
+            "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"query\\\": \\\"lu\"}}\n\n",
+            "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"a\\\", \\\"kind\\\": \\\"video\\\"}\"}}\n\n",
+            "event: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"tool_use\"}}\n\n",
+            "event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n",
+        );
+        let mut sse = SseParser::default();
+        let mut p = Parser::default();
+        let evs: Vec<StreamEvent> = sse.feed(stream.as_bytes()).iter().map(|m| p.event(m, Lang::En)).filter(|e| *e != StreamEvent::Ignore).collect();
+        assert_eq!(evs, vec![StreamEvent::Chunk("Searching.".into()), StreamEvent::ToolUse]);
+        assert_eq!(p.take_calls(), vec![ToolCall { id: "toolu_1".into(), name: "web_search".into(), input: json!({"query": "lua", "kind": "video"}) }]);
+
+        // without tool_use the same parser ends the round as done
+        let mut p = Parser::default();
+        let m = SseMessage { event: "message_stop".into(), data: "{\"type\":\"message_stop\"}".into() };
+        assert_eq!(p.event(&m, Lang::En), StreamEvent::Done);
+    }
+
+    #[test]
+    fn tool_turns_follow_the_conversation() {
+        let calls = vec![ToolCall { id: "toolu_1".into(), name: "web_search".into(), input: json!({"query": "q"}) }];
+        let extra = tool_messages("Let me check.", &calls, &["R".to_string()]);
+        assert_eq!(extra[0], json!({"role": "assistant", "content": [
+            {"type": "text", "text": "Let me check."},
+            {"type": "tool_use", "id": "toolu_1", "name": "web_search", "input": {"query": "q"}}]}));
+        assert_eq!(extra[1], json!({"role": "user", "content": [{"type": "tool_result", "tool_use_id": "toolu_1", "content": "R"}]}));
+        let s = crate::settings::Settings { language: "en".into(), ..Default::default() };
+        let r = super::super::resolve(&s, "anthropic", "");
+        let b = build_round_body(&r, "S", &[json!({"role": "user", "content": "hi"})], &extra, true);
+        assert_eq!(b["messages"].as_array().unwrap().len(), 3);
+        assert_eq!(b["tools"][0]["name"], "web_search");
+        assert!(build_round_body(&r, "S", &[], &[], false).get("tools").is_none());
     }
 
     #[test]

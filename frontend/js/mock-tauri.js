@@ -145,6 +145,7 @@ const loadSettings = () => {
   return {
     provider: s.provider || "claude-cli", maxTokens: s.maxTokens || 16000,
     language: LANGS.includes(s.language) ? s.language : "system",
+    autoUpdate: s.autoUpdate !== false, webSearch: s.webSearch !== false,
     providers: s.providers || { "claude-cli": { model: "sonnet", cliPath: "" } },
   };
 };
@@ -197,7 +198,7 @@ const handlers = {
       providers[id] = rest;
     }
     const language = LANGS.includes(settings.language) ? settings.language : "system"; // effectiveLanguage is ignored
-    LS.setItem("mock:settings2", JSON.stringify({ provider: settings.provider, maxTokens: settings.maxTokens || 16000, language, providers }));
+    LS.setItem("mock:settings2", JSON.stringify({ provider: settings.provider, maxTokens: settings.maxTokens || 16000, language, autoUpdate: settings.autoUpdate !== false, webSearch: settings.webSearch !== false, providers }));
     return null;
   },
   ai_status: () => {
@@ -221,7 +222,20 @@ const handlers = {
     if (p?.models?.length) return [...p.models].sort();
     return ["gemma3:4b", "llama3.2", "mistral-nemo", "qwen2.5:7b"];
   },
-  ai_send: ({ requestId, system, messages }) => { stream(requestId, pickReply(system, messages)); return null; },
+  ai_send: ({ requestId, system, messages, webSearch }) => {
+    const reply = pickReply(system, messages);
+    // like a model that searched before answering: one "ai-tool" event, then the text
+    if (webSearch && reply.includes("```aux")) emit("ai-tool", { requestId, name: "web_search", query: "photosynthesis animation" });
+    stream(requestId, reply);
+    return null;
+  },
+  web_search: ({ query, kind }) => {
+    window.__searches = [...(window.__searches || []), { query, kind }];
+    const slug = encodeURIComponent(String(query).toLowerCase().replace(/\s+/g, "-")).slice(0, 40);
+    return kind === "video"
+      ? [{ title: `Video: ${query}`, url: `https://www.youtube.com/watch?v=${slug.padEnd(11, "x").slice(0, 11)}`, snippet: "Channel · 10:00" }]
+      : [{ title: `Page: ${query}`, url: `https://example.org/${slug}`, snippet: "A page about it." }];
+  },
   ai_cancel: ({ requestId }) => { clearTimeout(timers.get(requestId)); timers.delete(requestId); return null; },
   // the browser has no user skills folder: the bundled files are used as they are
   skills_sync: ({ bundled }) => ({ files: bundled, conflicts: [], edited: [] }),

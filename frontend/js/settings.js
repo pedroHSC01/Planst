@@ -47,6 +47,7 @@ export async function openSettings() {
   let current = byId[s.provider] ? s.provider : providers[0]?.id;
   let languageDraft = s.language || "system";
   let autoUpdateDraft = s.autoUpdate !== false;
+  let webSearchDraft = s.webSearch !== false;
   const info = await appInfo();
   let drafts = {};
   const seed = () => {
@@ -181,7 +182,7 @@ export async function openSettings() {
   const collect = ({ withLanguage = false } = {}) => {
     capture();
     const { effectiveLanguage, ...rest } = s;
-    const out = { ...rest, provider: current, providers: {}, language: withLanguage ? languageDraft : (s.language || "system"), autoUpdate: autoUpdateDraft };
+    const out = { ...rest, provider: current, providers: {}, language: withLanguage ? languageDraft : (s.language || "system"), autoUpdate: autoUpdateDraft, webSearch: webSearchDraft };
     for (const id of Object.keys({ ...(s.providers || {}), ...drafts })) {
       const { apiKeySet, ...fieldsOf } = { ...(s.providers?.[id] || {}), ...(drafts[id] || {}) };
       out.providers[id] = fieldsOf;
@@ -229,6 +230,14 @@ export async function openSettings() {
     h("div", { class: "row" }, checkBtn),
     h("p", { class: "hint", text: info.updatable ? t("updates.hint") : t("updates.notAppImage") }));
 
+  // Web search: the AI's web_search tool (and Claude Code's own search).
+  const searchBox = h("input", { type: "checkbox", id: "set-web-search" });
+  searchBox.checked = webSearchDraft;
+  searchBox.addEventListener("change", () => { webSearchDraft = searchBox.checked; });
+  const searchField = h("fieldset", { class: "field" }, h("legend", { text: t("webSearch.label") }),
+    h("label", { class: "check-row" }, searchBox, h("span", { text: t("webSearch.toggle") })),
+    h("p", { class: "hint", text: t("webSearch.hint") }));
+
   // Skills: the user's editable copy of the prompts (kept across updates).
   const skillsBtn = btn(t("skills.open"), { onClick: async () => {
     try { await invoke("skills_open_folder"); } catch (e) { toast(String(e), { error: true }); }
@@ -248,6 +257,7 @@ export async function openSettings() {
       h("div", { class: "field" }, h("label", { for: "set-provider", text: t("settings.provider.label") }), select, desc),
       fields,
       h("div", { class: "test-row" }, testBtn, result),
+      searchField,
       skillsField,
       updatesField,
     ],

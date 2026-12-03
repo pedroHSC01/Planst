@@ -426,22 +426,88 @@ pub async fn link_preview(app: AppHandle, url: String) -> Result<Value, String> 
     }))
 }
 
-/// Opens an http(s) link in the default browser.
+/// Opens an http(s) link in the default browser. With a browser already open, it becomes a new tab
+/// there: the browser gets the user's own environment (see `host_env`), not the AppImage's.
 #[tauri::command]
 pub async fn open_url(app: AppHandle, url: String) -> Result<(), String> {
     let lang = i18n::current(&app);
     let url = parse_url(&url, lang)?;
     let opener = if cfg!(windows) { "explorer" } else if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
-    std::process::Command::new(opener)
-        .arg(url.as_str())
-        .spawn()
+    let mut cmd = std::process::Command::new(opener);
+    cmd.arg(url.as_str());
+    if let Ok(appdir) = std::env::var("APPDIR") {
+        for (key, value) in host_env(std::env::vars(), &appdir) {
+            match value {
+                Some(v) => cmd.env(key, v),
+                None => cmd.env_remove(key),
+            };
+        }
+    }
+    cmd.spawn()
         .map_err(|e| tr!(lang, "Could not open the browser ({e}). The link is {url}", "Não consegui abrir o navegador ({e}). O link é {url}"))?;
     Ok(())
+}
+
+/// Variables the AppImage runtime (AppRun and its GTK hook) sets only for Planst itself.
+const APPIMAGE_ONLY: [&str; 12] = [
+    "APPDIR", "APPIMAGE", "ARGV0", "OWD", "GTK_THEME", "GTK_DATA_PREFIX", "GTK_EXE_PREFIX",
+    "GIO_LAUNCHED_DESKTOP_FILE", "GIO_LAUNCHED_DESKTOP_FILE_PID", "GDK_PIXBUF_MODULE_FILE",
+    "GTK_IM_MODULE_FILE", "GIO_MODULE_DIR",
+];
+
+/// Changes that give a program started from the AppImage the user's normal environment: the
+/// variables above are removed, and in the others every entry inside the AppImage
+/// (`/tmp/.mount_…`) is taken out of the list (`PATH`, `LD_LIBRARY_PATH`, `XDG_DATA_DIRS`…).
+/// Without this, the browser starts with the AppImage's libraries, GTK theme and data dirs, and
+/// instead of handing the link to the open browser it may start a separate one.
+/// `None` removes the variable.
+pub fn host_env(vars: impl IntoIterator<Item = (String, String)>, appdir: &str) -> Vec<(String, Option<String>)> {
+    let appdir = appdir.trim_end_matches('/');
+    let mut out = Vec::new();
+    if appdir.is_empty() {
+        return out;
+    }
+    for (key, value) in vars {
+        if APPIMAGE_ONLY.contains(&key.as_str()) {
+            out.push((key, None));
+        } else if value.contains(appdir) {
+            let kept: Vec<&str> = value.split(':').filter(|p| !p.is_empty() && !p.contains(appdir)).collect();
+            out.push((key, if kept.is_empty() { None } else { Some(kept.join(":")) }));
+        }
+    }
+    out
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_browser_gets_the_users_environment() {
+        let m = "/tmp/.mount_PlanstX";
+        let vars = [
+            ("PATH", format!("{m}/usr/bin/:{m}/usr/sbin/:/home/u/.cargo/bin:/usr/bin")),
+            ("LD_LIBRARY_PATH", format!("{m}/usr/lib/:{m}/usr/lib/x86_64-linux-gnu/")),
+            ("XDG_DATA_DIRS", format!("{m}/usr/share/:/usr/share:/usr/share/gnome")),
+            ("GSETTINGS_SCHEMA_DIR", format!("{m}//usr/share/glib-2.0/schemas")),
+            ("GTK_THEME", "Adwaita:dark".to_string()),
+            ("APPIMAGE", "/home/u/Planst.AppImage".to_string()),
+            ("HOME", "/home/u".to_string()),
+            ("LANG", "pt_BR.UTF-8".to_string()),
+        ]
+        .map(|(k, v)| (k.to_string(), v));
+        let changes = host_env(vars, m);
+        let get = |k: &str| changes.iter().find(|(key, _)| key == k).map(|(_, v)| v.clone());
+        assert_eq!(get("PATH"), Some(Some("/home/u/.cargo/bin:/usr/bin".into())));
+        assert_eq!(get("LD_LIBRARY_PATH"), Some(None));
+        assert_eq!(get("XDG_DATA_DIRS"), Some(Some("/usr/share:/usr/share/gnome".into())));
+        assert_eq!(get("GSETTINGS_SCHEMA_DIR"), Some(None));
+        assert_eq!(get("GTK_THEME"), Some(None));
+        assert_eq!(get("APPIMAGE"), Some(None));
+        assert_eq!(get("HOME"), None, "untouched");
+        assert_eq!(get("LANG"), None, "untouched");
+        assert!(host_env([("PATH".to_string(), "/usr/bin".to_string())], "").is_empty());
+    }
 
     #[test]
     fn urls_are_checked_and_completed() {

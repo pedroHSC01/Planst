@@ -30,6 +30,8 @@ pub struct Settings {
     pub language: String,
     /// Download updates automatically (AppImage only). Default: true.
     pub auto_update: bool,
+    /// Let the AI search the web (DuckDuckGo and YouTube, no key) to find real links. Default: true.
+    pub web_search: bool,
     pub providers: BTreeMap<String, ProviderSettings>,
 }
 
@@ -40,6 +42,7 @@ impl Default for Settings {
             max_tokens: DEFAULT_MAX_TOKENS,
             language: LANG_SYSTEM.into(),
             auto_update: true,
+            web_search: true,
             providers: BTreeMap::new(),
         }
     }
@@ -160,6 +163,7 @@ fn masked_view_for(s: &Settings, effective: Lang) -> Value {
         "language": s.language,
         "effectiveLanguage": effective.code(),
         "autoUpdate": s.auto_update,
+        "webSearch": s.web_search,
         "providers": providers,
     })
 }
@@ -348,6 +352,18 @@ mod tests {
             assert_eq!(on_disk["language"], lang);
             assert_eq!(parse(&on_disk).language, lang);
         }
+    }
+
+    #[test]
+    fn web_search_defaults_to_true_and_round_trips() {
+        assert!(parse(&json!({"provider": "claude-cli"})).web_search, "old settings files get the search");
+        let off = merge_for_save(&Settings::default(), &json!({"webSearch": false}), EN).unwrap();
+        assert!(!off.web_search);
+        let on_disk = serde_json::to_value(&off).unwrap();
+        assert_eq!(on_disk["webSearch"], false);
+        assert!(!parse(&on_disk).web_search);
+        assert_eq!(masked_view(&off)["webSearch"], false);
+        assert_eq!(masked_view(&Settings::default())["webSearch"], true);
     }
 
     #[test]

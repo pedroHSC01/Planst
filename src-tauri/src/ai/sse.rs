@@ -5,6 +5,8 @@
 pub enum StreamEvent {
     Chunk(String),
     Done,
+    /// The round ended because the model wants to call tools (the parser holds the calls).
+    ToolUse,
     Error(String),
     Ignore,
 }

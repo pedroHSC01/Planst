@@ -4,6 +4,7 @@ mod desktop;
 mod extract;
 mod i18n;
 mod settings;
+mod search;
 mod skills;
 mod storage;
 mod updater;
@@ -35,6 +36,7 @@ pub fn run() {
             web::fetch_url,
             web::link_preview,
             web::open_url,
+            search::web_search,
             settings::get_settings,
             settings::save_settings,
             ai::ai_providers,

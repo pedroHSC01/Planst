@@ -112,11 +112,15 @@ async function run() {
   const messages = nb.chats[m].slice(-30).map(({ role, content }) => ({ role, content }));
   while (messages.length && messages[0].role !== "user") messages.shift();
 
-  pending = { mode: m, nb, text: "", el: null, req: null };
+  pending = { mode: m, nb, text: "", el: null, statusEl: null, searching: "", req: null };
   errorState = null;
   renderChat();
   setBusy(true);
-  const req = ask({ system, messages, onChunk: (_, full) => { pending.text = full; scheduleStream(); } });
+  const req = ask({
+    system, messages, webSearch: true,
+    onChunk: (_, full) => { pending.text = full; pending.searching = ""; scheduleStream(); },
+    onTool: ({ query }) => { pending.searching = query || "…"; showSearching(); },
+  });
   pending.req = req;
   try {
     const text = await req;
@@ -138,6 +142,15 @@ async function run() {
   }
 }
 
+/** "Searching the web: …" under the answer while the AI waits for a search. */
+function showSearching() {
+  const el = pending?.statusEl;
+  if (!el) return;
+  el.hidden = !pending.searching;
+  el.lastChild.textContent = pending.searching ? t("chat.searching", { query: pending.searching }) : "";
+  if (nearBottom()) scrollToBottom();
+}
+
 function scheduleStream() {
   if (raf) return;
   raf = requestAnimationFrame(() => {
@@ -145,6 +158,7 @@ function scheduleStream() {
     if (!pending?.el) return;
     const stick = nearBottom();
     renderInto(pending.el, pending.text, { chips: false });
+    showSearching();
     if (stick) scrollToBottom();
   });
 }
@@ -175,14 +189,17 @@ function renderChat(keepScroll = true) {
   if (mode === "notebook") col.append(...headBlock(nb));
   else if (!msgs.length && !pending) col.append(guidedIntro(nb));
 
-  msgs.forEach((m, i) => col.append(m.role === "user" ? userMsg(m) : assistantMsg(m, msgs[i - 1])));
+  msgs.forEach((m, i) => col.append(m.role === "user" ? userMsg(m, i) : assistantMsg(m, msgs[i - 1], i)));
 
   if (pending && pending.mode === mode) {
     const el = h("div", { class: "md prose" });
     pending.el = el;
     if (pending.text) renderInto(el, pending.text);
     else el.append(h("span", { class: "typing", role: "status", "aria-label": t("chat.typing") }, h("i"), h("i"), h("i")));
-    col.append(h("article", { class: "msg assistant live" }, el));
+    const status = h("p", { class: "searching", role: "status", hidden: true }, h("span", { "aria-hidden": "true", html: svg("search", 15) }), h("span"));
+    pending.statusEl = status;
+    col.append(h("article", { class: "msg assistant live" }, el, status));
+    showSearching();
   }
   if (errorState && errorState.mode === mode) col.append(errorMsg(errorState.message));
 
@@ -191,19 +208,132 @@ function renderChat(keepScroll = true) {
   if (stick && (pending || keepScroll === true)) scrollToBottom(); else s.scrollTop = prevTop;
 }
 
-function userMsg(m) {
-  return h("article", { class: "msg user" }, h("div", { class: "bubble", text: m.content }));
+function userMsg(m, i) {
+  const actions = h("div", { class: "msg-actions" },
+    iconAction("copy", t("common.copy"), () => copyText(m.content)),
+    iconAction("edit", t("chat.actions.edit"), () => editMsg(i)),
+    iconAction("refresh", t("chat.actions.resend"), () => resendFrom(i)),
+    iconAction("trash", t("chat.actions.delete"), () => deleteMsg(i), "danger-hover"));
+  return h("article", { class: "msg user", "data-index": String(i) }, h("div", { class: "bubble", text: m.content }), actions);
 }
 
-function assistantMsg(m, prev) {
+function assistantMsg(m, prev, i) {
   const md = h("div", { class: "md prose" });
-  renderInto(md, m.content, { chips: true, aux: (_, i) => (i === 0 ? renderAuxInline(m.aux) : null) });
+  renderInto(md, m.content, { chips: true, aux: (_, k) => (k === 0 ? renderAuxInline(m.aux) : null) });
   const actions = h("div", { class: "msg-actions" },
-    btn(t("common.copy"), { icon: "copy", kind: "ghost small", onClick: async () => {
-      try { await navigator.clipboard.writeText(stripAux(m.content)); toast(t("chat.copied")); } catch { toast(t("common.copyFailed"), { error: true }); }
-    } }),
-    btn(t("chat.saveNote"), { icon: "note", kind: "ghost small", onClick: () => saveAsNote(m, prev) }));
+    btn(t("common.copy"), { icon: "copy", kind: "ghost small", onClick: () => copyText(stripAux(m.content)) }),
+    btn(t("chat.saveNote"), { icon: "note", kind: "ghost small", onClick: () => saveAsNote(m, prev) }),
+    iconAction("refresh", t("chat.actions.regenerate"), () => regenerate(i)),
+    iconAction("trash", t("chat.actions.delete"), () => deleteMsg(i), "danger-hover"));
   return h("article", { class: "msg assistant" }, md, actions);
+}
+
+/** A small icon button with a tooltip, for the row under each message. */
+function iconAction(icon, label, onClick, cls = "") {
+  const b = h("button", { type: "button", class: `icon-btn msg-act ${cls}`.trim(), title: label, "aria-label": label, html: svg(icon, 16) });
+  b.addEventListener("click", onClick);
+  return b;
+}
+
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); toast(t("common.copied")); } catch { toast(t("common.copyFailed"), { error: true }); }
+}
+
+// ---------- message actions ----------
+/** Refuses while an answer is being written: the conversation can't change under it. */
+function busy() {
+  if (!pending) return false;
+  toast(t("chat.busyChange"));
+  return true;
+}
+
+/** Asks before dropping the `count` messages that come after the one acted on. */
+async function confirmDiscard(count) {
+  if (count <= 0) return true;
+  return confirmDialog({
+    title: t("chat.discard.title"),
+    message: t("chat.discard.message", { count }),
+    confirmLabel: t("chat.discard.confirm"),
+    danger: true,
+  });
+}
+
+function deleteMsg(i) {
+  if (busy()) return;
+  const nb = state.notebook;
+  const list = nb.chats[mode];
+  const [removed] = list.splice(i, 1);
+  if (!removed) return;
+  errorState = null;
+  save();
+  renderChat(false);
+  const m = mode;
+  toast(t("chat.deleted"), { action: { label: t("studio.undo"), onClick: () => {
+    nb.chats[m].splice(Math.min(i, nb.chats[m].length), 0, removed);
+    save(nb);
+    if (nb === state.notebook) renderChat(false);
+  } } });
+}
+
+/** Sends a user message again: what came after it is replaced by a new answer. */
+async function resendFrom(i) {
+  if (busy()) return;
+  const list = state.notebook.chats[mode];
+  const msg = list[i];
+  if (!(await confirmDiscard(list.length - i - 1)) || pending) return;
+  const at = list.indexOf(msg); // the list may have changed while the dialog was open
+  if (at < 0) return;
+  list.splice(at + 1);
+  save();
+  run();
+}
+
+/** A new answer in place of this one (and of what came after it). */
+async function regenerate(i) {
+  if (busy()) return;
+  const list = state.notebook.chats[mode];
+  let u = i - 1;
+  while (u >= 0 && list[u].role !== "user") u--;
+  if (u < 0) { toast(t("chat.actions.noQuestion")); return; }
+  const question = list[u];
+  if (!(await confirmDiscard(list.length - i - 1)) || pending) return;
+  const at = list.indexOf(question);
+  if (at < 0) return;
+  list.splice(at + 1);
+  save();
+  run();
+}
+
+/** Edits a user message in place; saving sends it again and replaces what came after it. */
+function editMsg(i) {
+  if (busy()) return;
+  const list = state.notebook.chats[mode];
+  const art = $("chat-col").querySelector(`.msg.user[data-index="${i}"]`);
+  if (!art || !list[i]) return;
+  const area = h("textarea", { class: "edit-area", rows: "3", "aria-label": t("chat.actions.edit") });
+  area.value = list[i].content;
+  const later = list.length - i - 1;
+  const saveEdit = () => {
+    const text = area.value.trim();
+    if (!text || pending) return;
+    list[i].content = text;
+    list.splice(i + 1);
+    save();
+    run();
+  };
+  const box = h("div", { class: "edit-box" }, area,
+    later ? h("p", { class: "hint", text: t("chat.actions.editHint", { count: later }) }) : null,
+    h("div", { class: "row" },
+      btn(t("common.cancel"), { kind: "ghost small", onClick: () => renderChat(false) }),
+      btn(t("chat.actions.saveSend"), { kind: "primary small", onClick: saveEdit })));
+  area.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); saveEdit(); }
+    if (e.key === "Escape") { e.preventDefault(); renderChat(false); }
+  });
+  art.replaceChildren(box);
+  area.focus();
+  area.setSelectionRange(area.value.length, area.value.length);
+  area.style.height = `${Math.min(area.scrollHeight + 4, 260)}px`;
 }
 
 function saveAsNote(m, prev) {

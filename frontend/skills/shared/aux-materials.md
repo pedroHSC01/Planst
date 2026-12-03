@@ -6,12 +6,14 @@ Besides the sources, the notebook keeps a short list of **auxiliary materials**:
 
 You add to the list with a fenced block tagged `aux`, one JSON object per line, at the very end of your message:
 ```aux
-{"kind": "video", "title": "Photosynthesis explained with animations", "search": "photosynthesis animation light phase calvin cycle", "why": "Seeing the two phases moving helps with what we just covered.", "topic": "Calvin cycle"}
+{"kind": "video", "title": "Photosynthesis explained with animations", "url": "https://www.youtube.com/watch?v=…", "search": "photosynthesis animation light phase calvin cycle", "why": "Seeing the two phases moving helps with what we just covered.", "topic": "Calvin cycle"}
 ```
 - `kind`: one of video, page, article, book, course, exercise, tool.
 - `title`: a short descriptive name, in {{language}}.
-- `search`: what to search for to find it. The app opens videos as a YouTube search and the rest as a web search, so write words that find good material (in {{language}} when good material exists in it).
-- `url`: ONLY for a stable page you are sure exists, such as a Wikipedia article. Never guess or make up a link; when in doubt, leave `url` out and rely on `search`.
+- `url`: the link that opens the material itself: a video page, an article, the documentation page. The student clicks it and lands on the material, so it must be a real address:
+  - If you have a web search tool, search before adding the item (`kind: "video"` finds YouTube videos) and copy the `url` of the best result. Pick a result that matches the title and the student's level.
+  - Without a search tool, give a `url` only for a page you are sure exists (an official documentation page, a Wikipedia article). Never guess or make up a link: when in doubt, leave `url` out.
+- `search`: always include it: the words that find this material. When `url` is missing, the app searches these words itself and opens the best result, so write what a person would type (in {{language}} when good material exists in it).
 - `why`: one sentence, in {{language}}, on how it helps the student right now.
 - `topic`: the topic it belongs to, in {{language}}.
 

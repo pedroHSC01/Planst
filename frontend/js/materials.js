@@ -91,7 +91,44 @@ function addItems(nb, items, origin) {
   nb.aux.unshift(...added.reverse());
   save(nb);
   if (nb === state.notebook) emit("aux");
+  findLinks(nb, added);
   return added;
+}
+
+// ---------- real links ----------
+const finding = new Map(); // item -> Promise<string> while its link is being looked up
+
+/**
+ * Gives an item without a link the best result of its search: the first YouTube video for a
+ * video, the first web result for the rest. The AI should already send real links (it has the
+ * web_search tool), but a model that can't search, or an item from an older version, comes with
+ * only a search. Returns the link, or "" when nothing was found (the item keeps its search).
+ */
+export function findLink(item, nb = state.notebook) {
+  if (item.url) return Promise.resolve(item.url);
+  if (finding.has(item)) return finding.get(item);
+  const p = (async () => {
+    try {
+      const hits = await invoke("web_search", { query: item.search || item.title, kind: item.kind === "video" ? "video" : "web" });
+      const hit = (hits || []).find((x) => isHttp(x.url));
+      if (!hit) return "";
+      item.url = hit.url;
+      item.found = true; // found by the app's search, not given by the AI
+      if (nb) save(nb);
+      return hit.url;
+    } catch { return ""; } finally {
+      finding.delete(item);
+      if (nb && nb === state.notebook) emit("aux");
+    }
+  })();
+  finding.set(item, p);
+  if (nb === state.notebook) emit("aux");
+  return p;
+}
+
+/** Looks up the links of new items one after the other, in the background. */
+async function findLinks(nb, items) {
+  for (const item of items) if (!item.url) await findLink(item, nb);
 }
 
 /**
@@ -111,7 +148,7 @@ export function ingestAnswer(nb, text) {
   return addItems(nb, picked, "ai");
 }
 
-/** Where an item opens: its own link, or a YouTube search (videos) or a web search. */
+/** Where an item opens: its own link, or (when no link could be found) a YouTube or web search. */
 export function auxHref(item) {
   if (item.url) return item.url;
   const q = encodeURIComponent(item.search || item.title);
@@ -122,10 +159,12 @@ function whereLabel(item) {
   if (item.url) {
     try { return new URL(item.url).hostname.replace(/^www\./, ""); } catch { return item.url; }
   }
+  if (finding.has(item)) return t("aux.finding");
   return t(item.kind === "video" ? "aux.searchYoutube" : "aux.searchWeb");
 }
 
 export async function openAux(item) {
+  if (!item.url) await findLink(item);
   try { await invoke("open_url", { url: auxHref(item) }); } catch (e) { toast(String(e?.message || e), { error: true }); return; }
   if (!item.seen) {
     item.seen = true;
@@ -161,7 +200,7 @@ async function suggestMore() {
   emit("aux");
   try {
     const { block } = buildSourcesBlock(nb.sources);
-    const raw = await ask({ system: studioSystem(block), messages: [{ role: "user", content: auxSuggestPrompt(nb.aux, SUGGEST_COUNT, nb.overview?.topics || []) }] });
+    const raw = await ask({ system: studioSystem(block), messages: [{ role: "user", content: auxSuggestPrompt(nb.aux, SUGGEST_COUNT, nb.overview?.topics || []) }], webSearch: true });
     let obj;
     try { obj = parseJsonFromText(raw); } catch { throw new Error(t("aux.badFormat")); }
     const list = (Array.isArray(obj) ? obj : obj?.materials || []).map(normalizeItem).filter(Boolean);

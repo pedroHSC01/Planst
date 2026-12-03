@@ -9,6 +9,6 @@ Never repeat or come close to what is already in the list:
 {{#if aux}}{{aux}}{{else}}(the list is empty){{/if}}
 
 Reply only with a ```json block in this format:
-{"materials": [{"kind": "video | page | article | book | course | exercise | tool", "title": "short descriptive name", "search": "what to search for to find it", "url": "only for a stable page you are sure exists, such as a Wikipedia article; otherwise leave this key out", "why": "one sentence on how it helps", "topic": "the topic it belongs to"}]}
+{"materials": [{"kind": "video | page | article | book | course | exercise | tool", "title": "short descriptive name", "url": "the real address of the material", "search": "what to search for to find it", "why": "one sentence on how it helps", "topic": "the topic it belongs to"}]}
 
-Never guess or make up a link. The app opens videos as a YouTube search and the rest as a web search, so `search` must find good material.
+`url` must open the material itself. If you have a web search tool, search for each material first (`kind: "video"` for YouTube) and copy the `url` of the best result. Without one, give a `url` only for a page you are sure exists, and otherwise leave the key out: never guess or make up a link. Always fill `search`: when `url` is missing, the app searches these words and opens the best result.

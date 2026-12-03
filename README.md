@@ -27,11 +27,16 @@ sources they came from (`[F1]`, `[F2]`), and clicking a citation opens that sour
   exercises and tools from *outside* your sources. They are never used in the answers. The AI adds them
   little by little while you chat: at most one at a time, and only every few answers, so the list stays
   short. Ask for more in the chat ("any videos on this?") or with *Suggest more*, and add your own with
-  *Add link*. The AI can't browse the web, so instead of making up links it gives a search: videos open
-  as a YouTube search and the rest as a web search; only stable pages (such as Wikipedia) get a direct link.
+  *Add link*. Every item opens the material itself: the AI searches the web (see *Web search* below) and
+  gives the link of the video or page it found. When a model can't search, the app searches the item's
+  words itself and keeps the best result, so a click never lands on a page of search results.
   A page from the list can become a source with one click. A video link pasted in *Add URL* goes to this list.
 
 ![Auxiliary materials in the chat and in the Sources panel](docs/auxiliary-materials.png)
+
+Under each message there are shortcuts: copy, edit (your message is sent again with the change), send
+again, a new answer in place of the AI's, and delete (with *Undo*). The ones that change the past of the
+conversation ask before replacing the messages that came after.
 
 *In the first answer the AI added a single video, because it fit what was being explained. When the student
 asked for materials, it added two more at once. Each answer shows a card with what it added, and the list
@@ -119,6 +124,15 @@ Each provider keeps its own model and key, so you can switch between them withou
 For providers without a fixed model list, type the model name or use **Load models**, which asks the
 provider itself what is available. Keys are stored only in `~/.local/share/br.pepo.estudario/settings.json`
 (permission 600) and never pass through the embedded browser: every call goes out from Rust.
+
+### Web search
+
+The AI can search the web while it answers, to find real links for the auxiliary materials. Planst gives
+every provider a `web_search` tool that searches **DuckDuckGo** (pages) and **YouTube** (videos) without any
+key, so models with no search of their own (OpenRouter, Ollama, LM Studio…) can use it too. The chat shows
+"Searching the web: …" while it happens. Claude Code uses its own web search instead. Models that don't
+support tools simply answer without it. Turn it off in Settings › **Web search**; the searches send only the
+search words.
 
 > The prompts were written and tested with Claude. Other models work, but small ones (especially local
 > ones) may get the JSON format of flashcards, quiz and mind map wrong. If that happens, generate again

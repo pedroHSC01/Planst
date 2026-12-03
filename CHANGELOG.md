@@ -2,6 +2,38 @@
 
 `scripts/release.sh <version>` publishes the section of the matching version as the release notes.
 
+## 0.2.2
+
+**English**
+
+- **Shortcuts under every chat message.** Copy, edit, send again and delete your messages; copy, save as a
+  note, get a new answer and delete the AI's. Deleting can be undone, and anything that replaces later
+  messages asks first.
+- **Real links in the auxiliary materials.** A click now opens the video or the page itself, not a list of
+  search results. The AI gets a `web_search` tool (DuckDuckGo for pages, YouTube for videos, no key needed),
+  so models without a search of their own, such as OpenRouter and Ollama models, can find links too; Claude
+  Code uses its own search. When a model can't search, the app searches the item itself and keeps the best
+  result (this also fixes the items you already have). The chat shows "Searching the web: …" meanwhile, and
+  Settings › Web search turns it off. The skills `shared/aux-materials.md` and
+  `study-notebook/aux-suggest.md` now ask for real links.
+- **Links open as a new tab in the browser you already have open** (AppImage). The browser used to start
+  with the AppImage's libraries and settings, which could make it open a separate window.
+
+**Português**
+
+- **Atalhos embaixo de cada mensagem do chat.** Copiar, editar, enviar de novo e apagar as suas mensagens;
+  copiar, salvar como nota, gerar nova resposta e apagar as da IA. Apagar pode ser desfeito, e o que
+  substitui mensagens seguintes pergunta antes.
+- **Links de verdade nos materiais auxiliares.** O clique agora abre o vídeo ou a página, e não uma lista de
+  resultados de busca. A IA ganhou uma ferramenta `web_search` (DuckDuckGo para páginas, YouTube para
+  vídeos, sem chave), então modelos sem pesquisa própria, como os do OpenRouter e do Ollama, também acham
+  links; o Claude Code usa a pesquisa dele. Quando o modelo não consegue pesquisar, o app pesquisa o item e
+  guarda o melhor resultado (isso também corrige os itens que você já tem). Enquanto isso, o chat mostra
+  "Pesquisando na web: …", e Configurações › Pesquisa na web desliga a função. As skills
+  `shared/aux-materials.md` e `study-notebook/aux-suggest.md` agora pedem links reais.
+- **Os links abrem como nova aba no navegador que já está aberto** (AppImage). Antes, o navegador iniciava
+  com as bibliotecas e configurações do AppImage, o que podia fazê-lo abrir uma janela separada.
+
 ## 0.2.1
 
 **English**
