@@ -46,6 +46,9 @@ export default {
     light: "Claro",
     dark: "Escuro",
     system: "Sistema",
+    palette: { label: "Paleta", notebook: "Caderno", forest: "Floresta", sepia: "Sépia", ocean: "Oceano", amethyst: "Ametista", contrast: "Alto contraste" },
+    size: { label: "Tamanho do texto", small: "Pequeno", medium: "Médio", large: "Grande" },
+    reading: { label: "Fonte de leitura", serif: "Serifada", serifSub: "Literata, como num livro", sans: "Sem serifa", sansSub: "Atkinson Hyperlegible, feita para legibilidade" },
   },
   layout: {
     collapse: { src: "Recolher painel de fontes", studio: "Recolher painel do Estúdio" },
@@ -293,6 +296,9 @@ export default {
       glossary: { label: "Glossário", desc: "Termos em linguagem simples" },
       podcast: { label: "Roteiro de podcast", desc: "Ana e Léo conversam sobre o material" },
       report: { label: "Relatório", desc: "Post explicativo, comparação, análise…" },
+      cornell: { label: "Notas Cornell", desc: "Pistas e notas para revisar se testando" },
+      exercises: { label: "Exercícios", desc: "Do básico ao desafio, com gabarito" },
+      feynman: { label: "Explicação simples", desc: "Técnica de Feynman: palavras simples e uma analogia" },
       flashcards: { label: "Flashcards", desc: "Fichas com revisão espaçada" },
       quiz: { label: "Quiz", desc: "Múltipla escolha com explicações" },
     },
@@ -370,6 +376,7 @@ export default {
     collapse: "Recolher ramos de {title}",
   },
   settings: {
+    tab: { appearance: "Aparência", ai: "IA", study: "Estudo", tools: "Pesquisa e skills", about: "Sobre" },
     title: "Configurações",
     group: { subscription: "Assinatura", cloud: "Na nuvem (chave de API)", local: "No seu computador" },
     provider: { label: "Provedor de IA" },
@@ -431,6 +438,27 @@ export default {
     downloading: "Baixando o Planst {version}…",
     ready: "O Planst {version} foi instalado. Reinicie para usar.",
     restart: "Reiniciar agora",
+  },
+  study: {
+    length: {
+      label: "Tamanho das respostas",
+      hint: "Vale para o chat (Caderno e Estudo guiado). Os materiais do Estúdio mantêm o próprio tamanho.",
+      balanced: "Equilibradas", balancedSub: "Completas, sem enrolação",
+      short: "Curtas", shortSub: "Direto ao ponto; peça mais quando quiser",
+      detailed: "Detalhadas", detailedSub: "Passo a passo, com exemplos e casos especiais",
+    },
+    tutor: {
+      label: "Estilo do tutor",
+      hint: "Como o tutor do Estudo guiado fala com você.",
+      encouraging: "Encorajador", encouragingSub: "Acolhedor, comemora o progresso, ritmo tranquilo",
+      direct: "Direto", directSub: "Sem rodeios, checagens rápidas",
+      challenging: "Desafiador", challengingSub: "Perguntas mais difíceis e menos dicas",
+    },
+  },
+  about: {
+    changes: "Novidades",
+    source: "Código-fonte",
+    issue: "Relatar um problema",
   },
   webSearch: {
     label: "Pesquisa na web",

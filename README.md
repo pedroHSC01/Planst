@@ -7,7 +7,7 @@ It brings three study skills together in one place:
 |---|---|---|
 | Chat › **Notebook** | study-notebook | Answers only from your sources, with clickable citations like `[F1, p. 3]` |
 | Chat › **Guided study** | guided-study | Socratic tutor: diagnosis, a step-by-step path, one question at a time, a ladder of hints |
-| **Studio** panel | study-notebook + flashcards-quiz | Briefing, study guide, FAQ, timeline, mind map, glossary, podcast script, report, **flashcards** (Leitner spaced repetition + Anki export) and **quiz** (with "Explain" and a per-topic diagnosis) |
+| **Studio** panel | study-notebook + flashcards-quiz | Briefing, study guide, FAQ, timeline, mind map, glossary, podcast script, report, Cornell notes, practice exercises, a simple explanation (Feynman), **flashcards** (Leitner spaced repetition + Anki export) and **quiz** (with "Explain" and a per-topic diagnosis) |
 
 ![A notebook in Planst: sources on the left, the chat in the middle, the Studio on the right](docs/notebook.png)
 
@@ -93,10 +93,25 @@ File managers still show the AppImage file itself with a generic icon: that is n
 
 ### Updates
 
+Beta versions (such as `0.3.0-beta.1`) are published as GitHub *pre-releases*: installed apps don't update
+to them, so download a beta from the releases page if you want to try it. A beta updates itself to the next
+stable version.
+
 The Linux AppImage updates itself: a few seconds after it opens (and every 6 hours while it stays open) it checks the
 latest release, downloads the new version in the background, checks its signature and asks you to restart.
 Turn it off in Settings › **Updates**. Updates never touch your data, which lives outside the AppImage in
 `~/.local/share/br.pepo.estudario/`: notebooks, settings and your edited skills.
+
+## Appearance and study preferences
+
+Settings (⚙) is split into tabs: **Appearance**, **AI**, **Study**, **Search and skills** and **About**.
+
+- **Appearance**: light, dark or system mode; six palettes (Notebook, Forest, Sepia, Ocean, Amethyst and
+  High contrast), each with a light and a dark version; text size; and the reading font of answers and
+  notes (Literata, a serif, or Atkinson Hyperlegible). Changes show up right away; *Cancel* puts the old
+  look back.
+- **Study**: the length of the chat answers (short, balanced or detailed) and the style of the Guided
+  study tutor (encouraging, direct or challenging). The skills receive them as variables.
 
 ## Interface languages
 

@@ -11,28 +11,121 @@
 @font-face{font-family:"Literata";font-style:italic;font-weight:400;font-display:swap;src:url("fonts/literata-latin-ext-400-italic.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 
 /* ===== Tokens ===== */
+/* Sizes and fonts. The colors come from the palette (data-palette) and the mode (data-theme), both
+   set on <html> by theme-init.js; :root keeps the default palette's light colors as a fallback. */
 :root {
-  --paper: #F3F6F8; --sheet: #FFFFFF; --ink: #1F2B45; --ink-2: #5A6782; --rule: #D5DEE8;
-  --highlight: #EAF27A; --on-highlight: #1F2B45; --margin: #D9534F; --ok: #2F8F6A;
-  --error-text: #B53A36; --ok-text: #1F6F50; --warn-text: #8A5A00;
-  --card-bg: #FFFFFF; --card-line: #C9DDF0; --card-shadow: rgba(31, 43, 69, .35);
   --font-ui: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-reading: "Literata", Georgia, "Times New Roman", serif;
   --radius-panel: 10px; --radius-ctl: 6px;
   --text-1: 13px; --text-2: 15px; --text-3: 17px; --text-4: 21px; --text-5: 28px;
   color-scheme: light dark;
 }
-/* Dark theme: "notebook at night". Midnight blue instead of black, the ink turns into light chalk,
-   the highlighter loses some brightness so it doesn't dazzle and the card is a lighter blue than the paper. */
-:root[data-theme="dark"] {
-  color-scheme: dark;
+:root[data-size="small"] { --text-1: 12px; --text-2: 14px; --text-3: 16px; --text-4: 19px; --text-5: 25px; }
+:root[data-size="large"] { --text-1: 14px; --text-2: 17px; --text-3: 19px; --text-4: 23px; --text-5: 31px; }
+:root[data-reading="sans"] { --font-reading: var(--font-ui); }
+:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
+
+/* ===== Palettes =====
+   Every palette sets the same variables, for light and for dark. They are written as
+   [data-palette] selectors (not only :root) so the previews in Settings can show any palette. */
+
+/* Notebook (default): navy ink, a yellow highlighter. Dark is "notebook at night": midnight blue
+   instead of black, the ink turns into light chalk and the highlighter loses some brightness. */
+:root, [data-palette="notebook"] {
+  --paper: #F3F6F8; --sheet: #FFFFFF; --ink: #1F2B45; --ink-2: #5A6782; --rule: #D5DEE8;
+  --highlight: #EAF27A; --on-highlight: #1F2B45; --margin: #D9534F; --ok: #2F8F6A;
+  --error-text: #B53A36; --ok-text: #1F6F50; --warn-text: #8A5A00;
+  --card-bg: #FFFFFF; --card-line: #C9DDF0; --card-shadow: rgba(31, 43, 69, .35);
+  --primary-bg: #1F2B45; --primary-fg: #FFFFFF;
+}
+:root[data-theme="dark"]:not([data-palette]), [data-palette="notebook"][data-theme="dark"] {
   --paper: #111723; --sheet: #192131; --ink: #E4EAF4; --ink-2: #9FACC3; --rule: #2A3549;
   --highlight: #D2DC63; --on-highlight: #161B26; --margin: #E2625D; --ok: #4CB68C;
   --error-text: #FF8F8A; --ok-text: #6FD0A8; --warn-text: #E8B64C;
   --card-bg: #1F2A3E; --card-line: #2F3F5A; --card-shadow: rgba(0, 0, 0, .55);
   --primary-bg: #B4C3DC; --primary-fg: #111723;
 }
-:root[data-theme="light"] { color-scheme: light; }
+
+/* Forest: deep greens and a lime highlighter, calm for long sessions. */
+[data-palette="forest"] {
+  --paper: #F1F5F0; --sheet: #FFFFFF; --ink: #1E3328; --ink-2: #536A5B; --rule: #D2DED5;
+  --highlight: #C2E57E; --on-highlight: #1E3328; --margin: #C8553D; --ok: #2E8B57;
+  --error-text: #A93B2A; --ok-text: #1D6B41; --warn-text: #7F5A00;
+  --card-bg: #FFFFFF; --card-line: #C6DDCD; --card-shadow: rgba(30, 51, 40, .3);
+  --primary-bg: #2F5E46; --primary-fg: #FFFFFF;
+}
+[data-palette="forest"][data-theme="dark"] {
+  --paper: #0F1813; --sheet: #16211B; --ink: #E3EEE6; --ink-2: #9DB3A5; --rule: #26362C;
+  --highlight: #AFD66F; --on-highlight: #0F1813; --margin: #E7735C; --ok: #5CC38A;
+  --error-text: #FF9783; --ok-text: #7FD8A6; --warn-text: #E6BC58;
+  --card-bg: #1B2A21; --card-line: #2C4134; --card-shadow: rgba(0, 0, 0, .55);
+  --primary-bg: #9FD3B2; --primary-fg: #0F1813;
+}
+
+/* Sepia: warm paper, the most comfortable for reading; dark is "coffee". */
+[data-palette="sepia"] {
+  --paper: #F3ECDF; --sheet: #FBF7EF; --ink: #3B2F22; --ink-2: #725F49; --rule: #E0D3BD;
+  --highlight: #F4CB72; --on-highlight: #3B2F22; --margin: #B9472F; --ok: #4E7F3A;
+  --error-text: #A23A24; --ok-text: #3E6B2C; --warn-text: #845200;
+  --card-bg: #FFFCF5; --card-line: #E4D2B3; --card-shadow: rgba(59, 47, 34, .3);
+  --primary-bg: #6E4C2B; --primary-fg: #FBF7EF;
+}
+[data-palette="sepia"][data-theme="dark"] {
+  --paper: #1A1511; --sheet: #231C16; --ink: #EDE3D3; --ink-2: #B4A38B; --rule: #3A2F25;
+  --highlight: #E2B65F; --on-highlight: #1A1511; --margin: #E5795E; --ok: #8DBF6E;
+  --error-text: #FF9C84; --ok-text: #A6D58A; --warn-text: #EBC069;
+  --card-bg: #2B231B; --card-line: #45382B; --card-shadow: rgba(0, 0, 0, .55);
+  --primary-bg: #D9BC92; --primary-fg: #1A1511;
+}
+
+/* Ocean: teal and petrol blue. */
+[data-palette="ocean"] {
+  --paper: #EDF5F8; --sheet: #FFFFFF; --ink: #0F2F3D; --ink-2: #4C6A77; --rule: #CDE0E8;
+  --highlight: #86E3D6; --on-highlight: #0F2F3D; --margin: #D4573F; --ok: #1E8A6E;
+  --error-text: #B0402C; --ok-text: #156B55; --warn-text: #845700;
+  --card-bg: #FFFFFF; --card-line: #BCDDE8; --card-shadow: rgba(15, 47, 61, .3);
+  --primary-bg: #126782; --primary-fg: #FFFFFF;
+}
+[data-palette="ocean"][data-theme="dark"] {
+  --paper: #0B1A21; --sheet: #10242D; --ink: #DDF0F5; --ink-2: #8EB2BF; --rule: #1E3A45;
+  --highlight: #62D5C6; --on-highlight: #0B1A21; --margin: #F07A62; --ok: #4CC9A4;
+  --error-text: #FF9A86; --ok-text: #74DDBD; --warn-text: #EDC164;
+  --card-bg: #143039; --card-line: #23495A; --card-shadow: rgba(0, 0, 0, .55);
+  --primary-bg: #8DD3E6; --primary-fg: #0B1A21;
+}
+
+/* Amethyst: violet with a pink highlighter. */
+[data-palette="amethyst"] {
+  --paper: #F5F3FA; --sheet: #FFFFFF; --ink: #2A2145; --ink-2: #635A7F; --rule: #DCD6EB;
+  --highlight: #F6BFDC; --on-highlight: #2A2145; --margin: #D14B5F; --ok: #2F8A6B;
+  --error-text: #AF344A; --ok-text: #1E6B51; --warn-text: #865300;
+  --card-bg: #FFFFFF; --card-line: #D5CAEE; --card-shadow: rgba(42, 33, 69, .3);
+  --primary-bg: #5B3FA6; --primary-fg: #FFFFFF;
+}
+[data-palette="amethyst"][data-theme="dark"] {
+  --paper: #15111F; --sheet: #1D1729; --ink: #ECE6F8; --ink-2: #AAA0C5; --rule: #322945;
+  --highlight: #E9A2C9; --on-highlight: #15111F; --margin: #F07C8E; --ok: #5DC59F;
+  --error-text: #FF98A8; --ok-text: #82D9B7; --warn-text: #EAC06A;
+  --card-bg: #241C33; --card-line: #3B2F55; --card-shadow: rgba(0, 0, 0, .55);
+  --primary-bg: #C3B1F2; --primary-fg: #15111F;
+}
+
+/* High contrast: black and white with a strong yellow, for low vision and bright rooms. */
+[data-palette="contrast"] {
+  --paper: #FFFFFF; --sheet: #FFFFFF; --ink: #000000; --ink-2: #262626; --rule: #6B6B6B;
+  --highlight: #FFE600; --on-highlight: #000000; --margin: #B00020; --ok: #00703C;
+  --error-text: #9B0000; --ok-text: #004D2C; --warn-text: #5C3600;
+  --card-bg: #FFFFFF; --card-line: #000000; --card-shadow: rgba(0, 0, 0, .5);
+  --primary-bg: #000000; --primary-fg: #FFFFFF;
+}
+[data-palette="contrast"][data-theme="dark"] {
+  --paper: #000000; --sheet: #0B0B0B; --ink: #FFFFFF; --ink-2: #E2E2E2; --rule: #9A9A9A;
+  --highlight: #FFE600; --on-highlight: #000000; --margin: #FF6B6B; --ok: #3EE08F;
+  --error-text: #FFA3A3; --ok-text: #7CF0B8; --warn-text: #FFD27A;
+  --card-bg: #111111; --card-line: #9A9A9A; --card-shadow: rgba(0, 0, 0, .7);
+  --primary-bg: #FFFFFF; --primary-fg: #000000;
+}
 
 /* ===== Base ===== */
 *, *::before, *::after { box-sizing: border-box; }
@@ -63,7 +156,7 @@ ul, ol { padding: 0; list-style: none; }
 }
 .btn:hover:not(:disabled) { border-color: var(--ink-2); }
 .btn:disabled { opacity: .5; }
-.btn.primary { background: var(--primary-bg, var(--ink)); border-color: var(--primary-bg, var(--ink)); color: var(--primary-fg, var(--sheet)); }
+.btn.primary { background: var(--primary-bg); border-color: var(--primary-bg); color: var(--primary-fg); }
 .btn.primary:hover:not(:disabled) { opacity: .9; }
 .btn.danger { background: var(--error-text); border-color: var(--error-text); color: #fff; }
 :root[data-theme="dark"] .btn.danger { color: #161B26; }
@@ -97,6 +190,9 @@ textarea { resize: vertical; line-height: 1.5; }
 .crumb .title-input:hover { border-color: var(--rule); }
 .crumb .title-input:focus { background: var(--sheet); border-color: var(--rule); }
 .conn { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border: 1px solid var(--rule); border-radius: 999px; background: var(--sheet); font-size: var(--text-1); }
+.conn { max-width: 34vw; min-width: 0; }
+.conn > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.conn .dot { flex: none; }
 .conn .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--rule); }
 .conn.ok .dot { background: var(--ok); }
 .conn.bad .dot { background: var(--margin); }
@@ -519,3 +615,45 @@ p.hint:first-child { margin-bottom: 10px; }
 .check-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; cursor: pointer; }
 .check-row:has(input:disabled) { opacity: .55; cursor: default; }
 .dlg .test-row + .field { margin-top: 20px; }
+
+/* ===== Settings: tabs ===== */
+.dlg.wide { width: min(880px, calc(100vw - 32px)); }
+.dlg.wide .dlg-body { padding: 10px 24px 4px; max-height: none; overflow: visible; }
+.set-layout { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 22px; height: min(560px, 68vh); }
+.set-nav { display: grid; align-content: start; gap: 4px; padding-right: 14px; border-right: 1px solid var(--rule); }
+.set-tab { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid transparent; border-radius: var(--radius-ctl); background: transparent; color: var(--ink-2); font-weight: 700; text-align: left; }
+.set-tab:hover { background: var(--paper); color: var(--ink); }
+.set-tab[aria-selected="true"] { background: var(--paper); border-color: var(--rule); color: var(--ink); box-shadow: inset 3px 0 0 var(--primary-bg); }
+.set-panes { overflow: auto; padding: 2px 6px 12px 2px; min-width: 0; }
+.set-pane-title { font-size: var(--text-3); margin: 2px 0 16px; }
+.set-pane > .field + .field, .set-pane > .field + .test-row, .set-pane > .field + .row, .set-pane > .about-head + .field { margin-top: 22px; }
+.choice-row.two { grid-template-columns: repeat(2, 1fr); }
+.choice-col { display: grid; gap: 6px; }
+.choice-col .choice { margin: 0; }
+.choice-row .choice span, .choice-col .choice span { display: grid; }
+@media (max-width: 680px) {
+  .set-layout { grid-template-columns: 1fr; height: auto; }
+  .set-nav { grid-auto-flow: column; overflow-x: auto; scrollbar-width: none; border-right: 0; border-bottom: 1px solid var(--rule); padding: 0 0 8px; }
+  .set-tab span { white-space: nowrap; }
+}
+
+/* palette picker: each preview carries its own palette (data-palette + data-theme) */
+.palette-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.palette { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--rule); border-radius: var(--radius-panel); cursor: pointer; }
+.palette:hover { border-color: var(--ink-2); }
+.palette:has(input:checked) { border-color: var(--primary-bg); box-shadow: 0 0 0 2px var(--primary-bg); }
+.palette:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.pal-preview { position: relative; display: block; height: 64px; border-radius: var(--radius-ctl); background: var(--paper); border: 1px solid var(--rule); overflow: hidden; }
+.pal-sheet { position: absolute; inset: 9px 30px 9px 9px; display: grid; align-content: start; gap: 6px; padding: 8px; border-radius: 4px; background: var(--sheet); border: 1px solid var(--rule); }
+.pal-line { display: block; height: 5px; border-radius: 3px; background: var(--ink); opacity: .8; }
+.pal-line.short { width: 60%; background: var(--ink-2); }
+.pal-mark { display: block; width: 45%; height: 7px; border-radius: 3px; background: var(--highlight); }
+.pal-btn { position: absolute; right: 8px; bottom: 9px; width: 15px; height: 15px; border-radius: 50%; background: var(--primary-bg); }
+.pal-name { font-weight: 700; font-size: var(--text-1); text-align: center; }
+
+/* about */
+.about-head { display: flex; align-items: center; gap: 14px; }
+.about-icon { border-radius: 12px; }
+.about-name { font-family: "Michroma", var(--font-ui); font-size: var(--text-4); }
+.about-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; }
+.set-pane .row { display: flex; gap: 8px; flex-wrap: wrap; }

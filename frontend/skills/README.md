@@ -10,6 +10,8 @@ skills/
     citations.md       grounding rules and the citation format
     customizations.md  the "Customize" text typed in the Studio
     aux-materials.md   how the chat adds auxiliary materials (```aux block) and how slowly
+    pedagogy.md        how people learn: retrieval, concrete examples, structure (both chat modes)
+    answer-style.md    answer length, from Settings › Study (both chat modes)
   study-notebook/    Notebook mode, the Studio and the overview
   guided-study/      Guided study mode (Socratic tutor)
   flashcards-quiz/   flashcards, quiz and their "Explain" buttons
@@ -36,6 +38,9 @@ Variables available everywhere: `language` (the answer language, such as "Brazil
 `ui.notebook`, `ui.guided` and `ui.studio` (mode and panel names). The system prompts also get
 `sources` (the student's active sources), `hasSources` and `aux` (the auxiliary materials already in the
 notebook, one per line, so the AI doesn't repeat them). Studio requests get `options`.
+Settings › Study sets two choices, available everywhere as flags (exactly one of each group is set):
+`lengthShort`, `lengthBalanced`, `lengthDetailed` (answer length) and `styleEncouraging`, `styleDirect`,
+`styleChallenging` (the tutor's style). Use them with `{{#if lengthShort}}…{{/if}}`.
 The "Explain" files list their own variables in the comment at the top.
 
 ## Rules that keep the app working

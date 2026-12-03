@@ -19,7 +19,11 @@ set -euo pipefail
 die() { echo "error: $*" >&2; exit 1; }
 
 VERSION="${1:-}"
-[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "usage: scripts/release.sh <version>, e.g. scripts/release.sh 0.2.0"
+[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?$ ]] || die "usage: scripts/release.sh <version>, e.g. scripts/release.sh 0.2.0 or 0.3.0-beta.1"
+# A pre-release (0.3.0-beta.1) is published as a GitHub pre-release: "releases/latest", where the
+# installed apps look for updates, skips it, so only people who download it get the beta.
+PRERELEASE=()
+[[ "$VERSION" == *-* ]] && PRERELEASE=(--prerelease)
 KEY="${PLANST_SIGNING_KEY:-$HOME/.tauri/planst.key}"
 TAG="v$VERSION"
 
@@ -92,7 +96,7 @@ git tag -a "$TAG" -m "Planst $VERSION"
 git push -q origin HEAD
 git push -q origin "$TAG"
 gh release create "$TAG" "$APP" "$APP.sig" "$OUT/latest.json" \
-  --repo "$REPO" --title "Planst $VERSION" --notes-file "$OUT/notes.md" --verify-tag
+  --repo "$REPO" --title "Planst $VERSION" --notes-file "$OUT/notes.md" --verify-tag "${PRERELEASE[@]}"
 
 echo "Done: https://github.com/$REPO/releases/tag/$TAG"
 echo "The Windows MSI and portable zip are being built by GitHub Actions (workflow \"Windows build\")"

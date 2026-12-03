@@ -2,6 +2,46 @@
 
 `scripts/release.sh <version>` publishes the section of the matching version as the release notes.
 
+## 0.3.0-beta.1
+
+Beta: try it from the releases page. Installed apps don't update to betas on their own.
+
+**English**
+
+- **New look.** Six palettes, each with a light and a dark version: Notebook (the classic one), Forest,
+  Sepia, Ocean, Amethyst and High contrast. Also a text size (small, medium, large) and a reading font for
+  answers and notes (serif or sans serif). Everything previews right away, and *Cancel* undoes it.
+- **Settings redesigned** into tabs: Appearance, AI, Study, Search and skills, and About (version, updates,
+  what's new, source code, report a problem). It opens on the last tab you used.
+- **Study preferences.** Answer length (short, balanced, detailed) for the chat, and the Guided study
+  tutor's style (encouraging, direct, challenging).
+- **Skills reworked.** A shared `pedagogy.md` brings how people learn into both chat modes (recall instead
+  of rereading, concrete examples first, structure, common mistakes, mixed practice), and
+  `answer-style.md` applies the answer length. The tutor opens a returning session with quick recall
+  questions, and the Notebook mode says plainly when the sources don't cover a question.
+- **Three new Studio materials:** Cornell notes, practice exercises (basic to challenge, with an answer
+  key) and *Explain it simply* (the Feynman technique).
+- The connection indicator stays on one line in narrow windows. Updates now use the repository's new
+  address (`pedroHSC01/Planst`).
+
+**Português**
+
+- **Visual novo.** Seis paletas, cada uma com versão clara e escura: Caderno (a clássica), Floresta,
+  Sépia, Oceano, Ametista e Alto contraste. Também tamanho do texto (pequeno, médio, grande) e a fonte de
+  leitura das respostas e notas (serifada ou sem serifa). Tudo aparece na hora, e *Cancelar* desfaz.
+- **Configurações redesenhadas** em abas: Aparência, IA, Estudo, Pesquisa e skills, e Sobre (versão,
+  atualizações, novidades, código-fonte, relatar um problema). Ela abre na última aba usada.
+- **Preferências de estudo.** Tamanho das respostas (curtas, equilibradas, detalhadas) no chat e o estilo do
+  tutor do Estudo guiado (encorajador, direto, desafiador).
+- **Skills reformuladas.** Um `pedagogy.md` comum leva aos dois modos do chat o que se sabe sobre como
+  aprendemos (lembrar em vez de reler, exemplos concretos primeiro, estrutura, erros comuns, prática
+  misturada), e o `answer-style.md` aplica o tamanho das respostas. O tutor retoma uma sessão com perguntas
+  rápidas de revisão, e o modo Caderno diz com clareza quando as fontes não cobrem a pergunta.
+- **Três materiais novos no Estúdio:** notas Cornell, exercícios (do básico ao desafio, com gabarito) e
+  *Explicação simples* (técnica de Feynman).
+- O indicador de conexão fica numa linha só em janelas estreitas. As atualizações agora usam o novo
+  endereço do repositório (`pedroHSC01/Planst`).
+
 ## 0.2.2
 
 **English**

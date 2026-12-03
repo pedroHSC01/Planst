@@ -2,7 +2,9 @@
 import { invoke, ask } from "./api.js";
 import { state } from "./store.js";
 import { h, btn, openDialog, toast } from "./util.js";
-import { THEMES, getTheme, setTheme } from "./theme.js";
+import { svg } from "./icons.js";
+import { THEMES, PALETTES, SIZES, READING, getTheme, setTheme, getOption, setOption, isDark, snapshot, restore } from "./theme.js";
+import { STUDY_PREFS, getPref, setPref } from "./prefs.js";
 import { LANGUAGES, t } from "./i18n.js";
 import { appInfo, checkAndInstall } from "./updates.js";
 
@@ -13,6 +15,8 @@ const modelName = (kind, m) => (kind === "claude-cli" ? CLI_MODELS[m] || m : m);
 // "Test connection" sends a tiny request to the active provider.
 const TEST_SYSTEM = "You are a concise assistant.";
 const TEST_MESSAGE = "Reply only: ok";
+const REPO = "https://github.com/pedroHSC01/Planst";
+let lastTab = "appearance"; // the tab Settings opens on: the last one used
 
 export async function refreshConnection() {
   const conn = document.getElementById("conn");
@@ -160,24 +164,6 @@ export async function openSettings() {
   });
   render();
 
-  // Theme: applies right away (it doesn't wait for "Save"). Same look as the other choices.
-  const themeRow = h("div", { class: "choice-row" },
-    THEMES.map((id) => {
-      const input = h("input", { type: "radio", name: "theme", value: id });
-      input.checked = getTheme() === id;
-      input.addEventListener("change", () => input.checked && setTheme(id));
-      return h("label", { class: "choice compact" }, input, h("strong", { text: t(`theme.${id}`) }));
-    }));
-
-  // Language: only a draft until "Save"; a new language reloads the page after saving.
-  const languageRow = h("div", { class: "choice-row" },
-    [{ id: "system", label: t("settings.language.system") }, ...LANGUAGES].map(({ id, label }) => {
-      const input = h("input", { type: "radio", name: "language", value: id });
-      input.checked = languageDraft === id;
-      input.addEventListener("change", () => { if (input.checked) languageDraft = id; });
-      return h("label", { class: "choice compact" }, input, h("strong", { text: label }));
-    }));
-
   // Whole Settings object in the format saved by Rust; masked keys stay untouched if they weren't edited.
   const collect = ({ withLanguage = false } = {}) => {
     capture();
@@ -214,62 +200,151 @@ export async function openSettings() {
     } finally { testBtn.disabled = false; }
   } });
 
-  // Updates: only the AppImage can update itself; the other builds just show their version.
+  // ---------- Appearance: applies right away as a preview; "Cancel" puts the old look back ----------
+  const before = snapshot();
+  const radioRow = (name, items, value, onPick, cls = "choice-row") => h("div", { class: cls, role: "radiogroup" },
+    items.map(({ id, label, sub }) => {
+      const input = h("input", { type: "radio", name, value: id });
+      input.checked = value === id;
+      input.addEventListener("change", () => input.checked && onPick(id));
+      return h("label", { class: "choice compact" }, input, h("span", {}, h("strong", { text: label }), sub ? h("span", { class: "sub", text: sub }) : null));
+    }));
+
+  const previews = [];
+  const paletteGrid = h("div", { class: "palette-grid", role: "radiogroup", "aria-label": t("theme.palette.label") },
+    PALETTES.map((id) => {
+      const input = h("input", { type: "radio", name: "palette", value: id, class: "sr" });
+      input.checked = getOption("palette") === id;
+      input.addEventListener("change", () => input.checked && setOption("palette", id));
+      const preview = h("span", { class: "pal-preview", "data-palette": id, "aria-hidden": "true" },
+        h("span", { class: "pal-sheet" }, h("i", { class: "pal-line" }), h("i", { class: "pal-line short" }), h("i", { class: "pal-mark" })),
+        h("span", { class: "pal-btn" }));
+      previews.push(preview);
+      return h("label", { class: "palette" }, input, preview, h("span", { class: "pal-name", text: t(`theme.palette.${id}`) }));
+    }));
+  const syncPreviews = () => previews.forEach((p) => { p.dataset.theme = isDark() ? "dark" : "light"; });
+  syncPreviews();
+
+  const appearancePane = [
+    h("fieldset", { class: "field" }, h("legend", { text: t("settings.theme.label") }),
+      radioRow("theme", THEMES.map((id) => ({ id, label: t(`theme.${id}`) })), getTheme(), (id) => { setTheme(id); syncPreviews(); }),
+      h("p", { class: "hint", text: t("settings.theme.hint") })),
+    h("fieldset", { class: "field" }, h("legend", { text: t("theme.palette.label") }), paletteGrid),
+    h("fieldset", { class: "field" }, h("legend", { text: t("theme.size.label") }),
+      radioRow("size", SIZES.map((id) => ({ id, label: t(`theme.size.${id}`) })), getOption("size"), (id) => setOption("size", id))),
+    h("fieldset", { class: "field" }, h("legend", { text: t("theme.reading.label") }),
+      radioRow("reading", READING.map((id) => ({ id, label: t(`theme.reading.${id}`), sub: t(`theme.reading.${id}Sub`) })), getOption("reading"), (id) => setOption("reading", id), "choice-row two")),
+    h("fieldset", { class: "field" }, h("legend", { text: t("settings.language.label") }),
+      radioRow("language", [{ id: "system", label: t("settings.language.system") }, ...LANGUAGES], languageDraft, (id) => { languageDraft = id; }),
+      h("p", { class: "hint", text: t("settings.language.hint") })),
+  ];
+
+  // ---------- Study: how the AI answers (saved with "Save") ----------
+  const studyDraft = { length: getPref("length"), tutor: getPref("tutor") };
+  const studyPane = Object.keys(STUDY_PREFS).map((name) => h("fieldset", { class: "field" }, h("legend", { text: t(`study.${name}.label`) }),
+    radioRow(`study-${name}`, STUDY_PREFS[name].values.map((id) => ({ id, label: t(`study.${name}.${id}`), sub: t(`study.${name}.${id}Sub`) })), studyDraft[name], (id) => { studyDraft[name] = id; }, "choice-col"),
+    h("p", { class: "hint", text: t(`study.${name}.hint`) })));
+
+  // ---------- AI ----------
+  const aiPane = [
+    h("div", { class: "field" }, h("label", { for: "set-provider", text: t("settings.provider.label") }), select, desc),
+    fields,
+    h("div", { class: "test-row" }, testBtn, result),
+  ];
+
+  // ---------- Search and skills ----------
+  const searchBox = h("input", { type: "checkbox", id: "set-web-search" });
+  searchBox.checked = webSearchDraft;
+  searchBox.addEventListener("change", () => { webSearchDraft = searchBox.checked; });
+  const skillsBtn = btn(t("skills.open"), { icon: "file", onClick: async () => {
+    try { await invoke("skills_open_folder"); } catch (e) { toast(String(e), { error: true }); }
+  } });
+  const toolsPane = [
+    h("fieldset", { class: "field" }, h("legend", { text: t("webSearch.label") }),
+      h("label", { class: "check-row" }, searchBox, h("span", { text: t("webSearch.toggle") })),
+      h("p", { class: "hint", text: t("webSearch.hint") })),
+    h("fieldset", { class: "field" }, h("legend", { text: t("skills.label") }),
+      h("div", { class: "row" }, skillsBtn),
+      h("p", { class: "hint", text: t("skills.hint") })),
+  ];
+
+  // ---------- About and updates: only the AppImage can update itself ----------
   const autoBox = h("input", { type: "checkbox", id: "set-auto-update" });
   autoBox.checked = autoUpdateDraft;
   autoBox.disabled = !info.updatable;
   autoBox.addEventListener("change", () => { autoUpdateDraft = autoBox.checked; });
-  const checkBtn = btn(t("updates.check"), { onClick: async () => {
+  const checkBtn = btn(t("updates.check"), { icon: "refresh", onClick: async () => {
     checkBtn.disabled = true;
     try { await checkAndInstall(); } finally { checkBtn.disabled = false; }
   } });
   checkBtn.disabled = !info.updatable;
-  const updatesField = h("fieldset", { class: "field" }, h("legend", { text: t("updates.label") }),
-    h("p", { class: "hint", text: t("updates.version", { version: info.version }) }),
-    h("label", { class: "check-row" }, autoBox, h("span", { text: t("updates.auto") })),
-    h("div", { class: "row" }, checkBtn),
-    h("p", { class: "hint", text: info.updatable ? t("updates.hint") : t("updates.notAppImage") }));
+  const openLink = (url) => invoke("open_url", { url }).catch((e) => toast(String(e?.message || e), { error: true }));
+  const aboutPane = [
+    h("div", { class: "about-head" },
+      h("img", { src: "img/favicon.png", alt: "", width: "48", height: "48", class: "about-icon" }),
+      h("div", {}, h("p", { class: "about-name", text: "Planst" }), h("p", { class: "hint", text: t("updates.version", { version: info.version }) }))),
+    h("fieldset", { class: "field" }, h("legend", { text: t("updates.label") }),
+      h("label", { class: "check-row" }, autoBox, h("span", { text: t("updates.auto") })),
+      h("div", { class: "row" }, checkBtn),
+      h("p", { class: "hint", text: info.updatable ? t("updates.hint") : t("updates.notAppImage") })),
+    h("div", { class: "row about-links" },
+      btn(t("about.changes"), { icon: "external", kind: "ghost small", onClick: () => openLink(`${REPO}/releases`) }),
+      btn(t("about.source"), { icon: "external", kind: "ghost small", onClick: () => openLink(REPO) }),
+      btn(t("about.issue"), { icon: "external", kind: "ghost small", onClick: () => openLink(`${REPO}/issues/new`) })),
+  ];
 
-  // Web search: the AI's web_search tool (and Claude Code's own search).
-  const searchBox = h("input", { type: "checkbox", id: "set-web-search" });
-  searchBox.checked = webSearchDraft;
-  searchBox.addEventListener("change", () => { webSearchDraft = searchBox.checked; });
-  const searchField = h("fieldset", { class: "field" }, h("legend", { text: t("webSearch.label") }),
-    h("label", { class: "check-row" }, searchBox, h("span", { text: t("webSearch.toggle") })),
-    h("p", { class: "hint", text: t("webSearch.hint") }));
+  // ---------- Tabs ----------
+  const TABS = [
+    { id: "appearance", icon: "sun", body: appearancePane },
+    { id: "ai", icon: "sparkle", body: aiPane },
+    { id: "study", icon: "note", body: studyPane },
+    { id: "tools", icon: "link", body: toolsPane },
+    { id: "about", icon: "sliders", body: aboutPane },
+  ];
+  const panes = TABS.map((tab) => h("section", { class: "set-pane", id: `set-pane-${tab.id}`, role: "tabpanel", "aria-labelledby": `set-tab-${tab.id}`, hidden: true },
+    h("h3", { class: "set-pane-title", text: t(`settings.tab.${tab.id}`) }), tab.body));
+  const tabBtns = TABS.map((tab) => h("button", {
+    type: "button", role: "tab", id: `set-tab-${tab.id}`, class: "set-tab", "aria-controls": `set-pane-${tab.id}`, html: svg(tab.icon, 18),
+  }, h("span", { text: t(`settings.tab.${tab.id}`) })));
+  const show = (i) => {
+    lastTab = TABS[i].id;
+    tabBtns.forEach((b, k) => { b.setAttribute("aria-selected", String(k === i)); b.tabIndex = k === i ? 0 : -1; });
+    panes.forEach((p, k) => { p.hidden = k !== i; });
+  };
+  tabBtns.forEach((b, i) => {
+    b.addEventListener("click", () => show(i));
+    b.addEventListener("keydown", (e) => {
+      const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      const next = (i + d + TABS.length) % TABS.length;
+      show(next);
+      tabBtns[next].focus();
+    });
+  });
+  show(Math.max(0, TABS.findIndex((tab) => tab.id === lastTab)));
 
-  // Skills: the user's editable copy of the prompts (kept across updates).
-  const skillsBtn = btn(t("skills.open"), { onClick: async () => {
-    try { await invoke("skills_open_folder"); } catch (e) { toast(String(e), { error: true }); }
-  } });
-  const skillsField = h("fieldset", { class: "field" }, h("legend", { text: t("skills.label") }),
-    h("div", { class: "row" }, skillsBtn),
-    h("p", { class: "hint", text: t("skills.hint") }));
-
-  openDialog({
+  let saved = false;
+  const { dlg } = openDialog({
     title: t("settings.title"),
-    cls: "settings",
-    body: [
-      h("fieldset", { class: "field" }, h("legend", { text: t("settings.theme.label") }), themeRow,
-        h("p", { class: "hint", text: t("settings.theme.hint") })),
-      h("fieldset", { class: "field" }, h("legend", { text: t("settings.language.label") }), languageRow,
-        h("p", { class: "hint", text: t("settings.language.hint") })),
-      h("div", { class: "field" }, h("label", { for: "set-provider", text: t("settings.provider.label") }), select, desc),
-      fields,
-      h("div", { class: "test-row" }, testBtn, result),
-      searchField,
-      skillsField,
-      updatesField,
-    ],
+    cls: "settings wide",
+    body: [h("div", { class: "set-layout" }, h("nav", { class: "set-nav", role: "tablist", "aria-orientation": "vertical", "aria-label": t("settings.title") }, tabBtns), h("div", { class: "set-panes" }, panes))],
     actions: [
       { label: t("common.cancel"), kind: "ghost" },
       { label: t("common.save"), kind: "primary", onClick: async () => {
         try {
           await persist({ withLanguage: true });
+          for (const name of Object.keys(studyDraft)) setPref(name, studyDraft[name]);
+          saved = true;
           if (languageDraft !== state.languagePref) { location.reload(); return false; } // new language: start over in it
           toast(t("settings.saved"));
-        } catch (e) { result.className = "test-result bad"; result.textContent = String(e); return false; }
+        } catch (e) {
+          show(TABS.findIndex((tab) => tab.id === "ai"));
+          result.className = "test-result bad"; result.textContent = String(e); return false;
+        }
       } },
     ],
   });
+  // closed without saving (Cancel, Esc): the appearance goes back to what it was
+  dlg.addEventListener("close", () => { if (!saved) restore(before); });
 }

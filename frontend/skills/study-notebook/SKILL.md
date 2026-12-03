@@ -1,6 +1,6 @@
 ---
 name: study-notebook
-description: NotebookLM-style study notebook. Answers only from the student's sources, with clickable citations, and creates study materials (briefing, study guide, FAQ, timeline, mind map, glossary, podcast script, report).
+description: NotebookLM-style study notebook. Answers only from the student's sources, with clickable citations, and creates study materials (briefing, study guide, FAQ, timeline, mind map, glossary, podcast script, report, Cornell notes, practice exercises, a simple Feynman-style explanation).
 ---
 
 # Study notebook

@@ -50,12 +50,17 @@ jobs:
           $version = if ($env:TAG) { $env:TAG.TrimStart("v") } else { $conf }
           if ($conf -ne $version) { throw "tag $env:TAG does not match tauri.conf.json version $conf" }
           "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          # MSI versions are numbers only (major.minor.patch.build): 0.3.0-beta.1 becomes 0.3.0.1
+          $wix = if ($version -match '^(\d+\.\d+\.\d+)-[a-z]+\.(\d+)$') { "$($Matches[1]).$($Matches[2])" } else { $version }
+          @{ bundle = @{ windows = @{ wix = @{ version = $wix } } } } | ConvertTo-Json -Depth 5 | Out-File -FilePath src-tauri/wix-version.json -Encoding utf8
+          Get-Content src-tauri/wix-version.json
 
       - name: Build the MSI and Planst.exe
         working-directory: src-tauri
         shell: pwsh
         # src-tauri/tauri.windows.conf.json turns off the updater artifacts (the signing key is not on GitHub)
-        run: npx --yes @tauri-apps/cli@2.13.0 build --bundles msi
+        # wix-version.json (written above) gives the MSI a numeric version for pre-releases
+        run: npx --yes @tauri-apps/cli@2.13.0 build --bundles msi --config wix-version.json
 
       - name: Package
         shell: pwsh

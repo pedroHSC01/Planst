@@ -2,6 +2,7 @@
 // The wording lives in those markdown files; this module only picks the file and its variables.
 import { render } from "./skills.js";
 import { t } from "./i18n.js";
+import { prefVars } from "./prefs.js";
 
 export const MAX_SOURCE_CHARS = 600_000; // ~150k tokens; sources beyond this are cut
 
@@ -36,6 +37,7 @@ function common(extra = {}) {
   return {
     language: t("ai.answerLanguage"),
     ui: { notebook: t("chat.mode.notebook"), guided: t("chat.mode.guided"), studio: t("studio.title") },
+    ...prefVars(),
     ...extra,
   };
 }
@@ -86,6 +88,9 @@ export const STUDIO = [
   { kind: "glossary", icon: "🔤", output: MD, skill: "study-notebook/outputs/glossary" },
   { kind: "podcast", icon: "🎙️", output: MD, skill: "study-notebook/outputs/podcast" },
   { kind: "report", icon: "📝", output: MD, skill: "study-notebook/outputs/report" },
+  { kind: "cornell", icon: "🗒️", output: MD, skill: "study-notebook/outputs/cornell" },
+  { kind: "exercises", icon: "🏋️", output: MD, skill: "study-notebook/outputs/exercises" },
+  { kind: "feynman", icon: "💡", output: MD, skill: "study-notebook/outputs/feynman" },
   { kind: "flashcards", icon: "🗂️", output: JSON_, skill: "flashcards-quiz/flashcards" },
   { kind: "quiz", icon: "✅", output: JSON_, skill: "flashcards-quiz/quiz" },
 ];

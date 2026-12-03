@@ -47,6 +47,9 @@ export default {
     light: "Light",
     dark: "Dark",
     system: "System",
+    palette: { label: "Palette", notebook: "Notebook", forest: "Forest", sepia: "Sepia", ocean: "Ocean", amethyst: "Amethyst", contrast: "High contrast" },
+    size: { label: "Text size", small: "Small", medium: "Medium", large: "Large" },
+    reading: { label: "Reading font", serif: "Serif", serifSub: "Literata, like a book", sans: "Sans serif", sansSub: "Atkinson Hyperlegible, made for legibility" },
   },
   layout: {
     collapse: { src: "Collapse the sources panel", studio: "Collapse the Studio panel" },
@@ -296,6 +299,9 @@ export default {
       glossary: { label: "Glossary", desc: "Terms in plain language" },
       podcast: { label: "Podcast script", desc: "Ana and Léo talk about the material" },
       report: { label: "Report", desc: "Explainer post, comparison, analysis…" },
+      cornell: { label: "Cornell notes", desc: "Cues and notes to review by self-testing" },
+      exercises: { label: "Practice exercises", desc: "From basic to challenge, with an answer key" },
+      feynman: { label: "Explain it simply", desc: "Feynman technique: plain words and one analogy" },
       flashcards: { label: "Flashcards", desc: "Cards with spaced repetition" },
       quiz: { label: "Quiz", desc: "Multiple choice with explanations" },
     },
@@ -373,6 +379,7 @@ export default {
     collapse: "Collapse the branches of {title}",
   },
   settings: {
+    tab: { appearance: "Appearance", ai: "AI", study: "Study", tools: "Search and skills", about: "About" },
     title: "Settings",
     group: { subscription: "Subscription", cloud: "In the cloud (API key)", local: "On your computer" },
     provider: { label: "AI provider" },
@@ -434,6 +441,27 @@ export default {
     downloading: "Downloading Planst {version}…",
     ready: "Planst {version} is installed. Restart to use it.",
     restart: "Restart now",
+  },
+  study: {
+    length: {
+      label: "Answer length",
+      hint: "Applies to the chat (Notebook and Guided study). Studio materials keep their own size.",
+      balanced: "Balanced", balancedSub: "Complete, without filler",
+      short: "Short", shortSub: "Straight to the point; ask for more when you want it",
+      detailed: "Detailed", detailedSub: "Step by step, with examples and edge cases",
+    },
+    tutor: {
+      label: "Tutor style",
+      hint: "How the Guided study tutor talks to you.",
+      encouraging: "Encouraging", encouragingSub: "Warm, celebrates progress, gentle pace",
+      direct: "Direct", directSub: "No small talk, quick checks",
+      challenging: "Challenging", challengingSub: "Harder questions and fewer hints",
+    },
+  },
+  about: {
+    changes: "What's new",
+    source: "Source code",
+    issue: "Report a problem",
   },
   webSearch: {
     label: "Web search",
