@@ -7,7 +7,9 @@
 # 2. runs the tests;
 # 3. builds the AppImage signed with your update key;
 # 4. writes latest.json (the file every installed Planst reads to find updates);
-# 5. tags, pushes and creates the release with the AppImage, its signature and latest.json.
+# 5. tags, pushes and creates the release with the AppImage, its signature and latest.json;
+# 6. GitHub Actions (.github/workflows/windows.yml) then builds the Windows MSI and portable zip
+#    and attaches them to the same release.
 #
 # The release notes are the "## <version>" section of CHANGELOG.md: write it before running this.
 # The signing key is read from $PLANST_SIGNING_KEY (default: ~/.tauri/planst.key). Without it the
@@ -93,3 +95,5 @@ gh release create "$TAG" "$APP" "$APP.sig" "$OUT/latest.json" \
   --repo "$REPO" --title "Planst $VERSION" --notes-file "$OUT/notes.md" --verify-tag
 
 echo "Done: https://github.com/$REPO/releases/tag/$TAG"
+echo "The Windows MSI and portable zip are being built by GitHub Actions (workflow \"Windows build\")"
+echo "and will be attached to the same release in about 15 minutes."

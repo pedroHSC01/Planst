@@ -71,7 +71,13 @@ pub fn split_pdftotext(raw: &str) -> Vec<String> {
 }
 
 fn pdf_pages(path: &str, lang: Lang) -> Result<Vec<String>, String> {
-    let via_cli = std::process::Command::new("pdftotext")
+    let mut pdftotext = std::process::Command::new("pdftotext");
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        pdftotext.creation_flags(0x0800_0000); // CREATE_NO_WINDOW: no console window flashing up
+    }
+    let via_cli = pdftotext
         .args(["-layout", path, "-"])
         .output()
         .ok()

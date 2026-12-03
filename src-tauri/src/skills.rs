@@ -1,7 +1,8 @@
 //! User copy of the skill files, so people can edit the prompts of the installed app and keep
 //! their edits across updates.
 //!
-//! Folder: `<data dir>/skills/` (on Linux `~/.local/share/br.pepo.estudario/skills/`).
+//! Folder: `<data dir>/skills/` (Linux: `~/.local/share/br.pepo.estudario/skills/`,
+//! Windows: `%APPDATA%\\br.pepo.estudario\\skills\\`).
 //! Every time the app starts, the frontend sends the skill files bundled with this version and
 //! `skills_sync` reconciles them with the user's folder, like a package manager does with
 //! configuration files:
@@ -161,7 +162,8 @@ pub async fn skills_open_folder(app: AppHandle) -> Result<String, String> {
     let dir = skills_dir(&app, lang)?;
     fs::create_dir_all(&dir)
         .map_err(|e| tr!(lang, "Could not create the skills folder: {e}", "Não consegui criar a pasta de skills: {e}"))?;
-    std::process::Command::new("xdg-open").arg(&dir).spawn().map_err(|e| {
+    let opener = if cfg!(windows) { "explorer" } else if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
+    std::process::Command::new(opener).arg(&dir).spawn().map_err(|e| {
         tr!(lang, "Could not open the folder ({e}). It is at {}", "Não consegui abrir a pasta ({e}). Ela fica em {}", dir.display())
     })?;
     Ok(dir.display().to_string())

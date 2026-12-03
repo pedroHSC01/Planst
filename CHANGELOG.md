@@ -2,6 +2,28 @@
 
 `scripts/release.sh <version>` publishes the section of the matching version as the release notes.
 
+## 0.1.1
+
+**English**
+
+- **Windows version.** `Planst_0.1.1_x64_setup.msi` installs Planst (Start menu entry, uninstaller, and
+  Microsoft Edge WebView2 if it is missing). `Planst_0.1.1_x64_portable.zip` has a `Planst.exe` that runs
+  without installing.
+- On Windows the app finds Claude Code as `claude.exe` (native installer) or `claude.cmd` (npm), runs it
+  without flashing console windows, and opens the skills folder in Explorer.
+- The Windows builds do not update themselves yet: download new versions from the releases page.
+  The Linux AppImage keeps updating automatically.
+
+**Português**
+
+- **Versão para Windows.** `Planst_0.1.1_x64_setup.msi` instala o Planst (atalho no menu Iniciar,
+  desinstalador e o Microsoft Edge WebView2, se faltar). `Planst_0.1.1_x64_portable.zip` traz um `Planst.exe`
+  que roda sem instalar.
+- No Windows o app encontra o Claude Code como `claude.exe` (instalador nativo) ou `claude.cmd` (npm), roda
+  ele sem abrir janelas de terminal e abre a pasta das skills no Explorer.
+- As versões de Windows ainda não se atualizam sozinhas: baixe as novas na página de releases.
+  O AppImage do Linux continua se atualizando automaticamente.
+
 ## 0.1.0
 
 First public release.

@@ -1,0 +1,92 @@
+# Builds the Windows version and attaches it to a GitHub release:
+#   Planst_<version>_x64_setup.msi     installer (Start menu entry, uninstaller, WebView2 if missing)
+#   Planst_<version>_x64_portable.zip  Planst.exe to run without installing
+#
+# Runs by itself when a release is published (scripts/release.sh), or by hand from the Actions tab:
+# with the tag of an existing release it attaches the files to it; with no tag it only builds the
+# current branch and keeps the files as a workflow artifact (a test build). The MSI can only be built on Windows (WiX), hence this job.
+# Windows builds do not update themselves yet: the updater signing key stays on the maintainer's machine.
+name: Windows build
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag of an existing release, e.g. v0.1.1 (empty: test build, nothing is published)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag || github.ref }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Version
+        shell: pwsh
+        run: |
+          $conf = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          $version = if ($env:TAG) { $env:TAG.TrimStart("v") } else { $conf }
+          if ($conf -ne $version) { throw "tag $env:TAG does not match tauri.conf.json version $conf" }
+          "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Build the MSI and Planst.exe
+        working-directory: src-tauri
+        shell: pwsh
+        # src-tauri/tauri.windows.conf.json turns off the updater artifacts (the signing key is not on GitHub)
+        run: npx --yes @tauri-apps/cli@2.13.0 build --bundles msi
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $out = "dist"
+          New-Item -ItemType Directory -Force -Path "$out/Planst" | Out-Null
+          $msi = Get-ChildItem src-tauri/target/release/bundle/msi/*.msi | Select-Object -First 1
+          Copy-Item $msi.FullName "$out/Planst_${env:VERSION}_x64_setup.msi"
+          Copy-Item src-tauri/target/release/planst.exe "$out/Planst/Planst.exe"
+          Copy-Item LICENSE "$out/Planst/LICENSE.txt"
+          @"
+          Planst $env:VERSION (portable)
+
+          EN: Double-click Planst.exe. No installation needed. It uses Microsoft Edge WebView2, which
+          comes with Windows 10 and 11 (if it is missing, use the .msi installer, which adds it).
+          Your notebooks and settings are saved in %APPDATA%\br.pepo.estudario.
+
+          PT-BR: De dois cliques em Planst.exe. Nao precisa instalar. Ele usa o Microsoft Edge WebView2,
+          que ja vem no Windows 10 e 11 (se faltar, use o instalador .msi, que instala ele).
+          Seus cadernos e configuracoes ficam em %APPDATA%\br.pepo.estudario.
+
+          https://github.com/${env:GITHUB_REPOSITORY}
+          "@ -replace "(?m)^          ", "" | Out-File -FilePath "$out/Planst/README.txt" -Encoding utf8
+          Compress-Archive -Path "$out/Planst" -DestinationPath "$out/Planst_${env:VERSION}_x64_portable.zip"
+          Get-ChildItem $out
+
+      - name: Keep the files (test build)
+        if: env.TAG == ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: planst-windows
+          path: |
+            dist/*.msi
+            dist/*.zip
+
+      - name: Attach to the release
+        if: env.TAG != ''
+        shell: pwsh
+        run: gh release upload $env:TAG "dist/Planst_${env:VERSION}_x64_setup.msi" "dist/Planst_${env:VERSION}_x64_portable.zip" --clobber --repo $env:GITHUB_REPOSITORY

@@ -28,6 +28,16 @@ pub fn msg_not_logged(lang: Lang) -> &'static str {
     )
 }
 
+/// Names the Claude Code binary can have: `claude` on Linux/macOS; on Windows the native
+/// installer ships `claude.exe` and npm creates `claude.cmd`.
+fn cli_names() -> &'static [&'static str] {
+    if cfg!(windows) {
+        &["claude.exe", "claude.cmd"]
+    } else {
+        &["claude"]
+    }
+}
+
 pub fn find_cli(cli_path: &str) -> Option<PathBuf> {
     let custom = cli_path.trim();
     if !custom.is_empty() {
@@ -36,21 +46,40 @@ pub fn find_cli(cli_path: &str) -> Option<PathBuf> {
     }
     if let Some(path) = std::env::var_os("PATH") {
         for dir in std::env::split_paths(&path) {
-            let c = dir.join("claude");
-            if c.is_file() {
-                return Some(c);
+            for name in cli_names() {
+                let c = dir.join(name);
+                if c.is_file() {
+                    return Some(c);
+                }
             }
         }
     }
     let mut extras: Vec<PathBuf> = Vec::new();
-    if let Some(home) = std::env::var_os("HOME") {
-        let home = PathBuf::from(home);
-        extras.push(home.join(".local/bin/claude"));
-        extras.push(home.join(".npm-global/bin/claude"));
-        extras.push(home.join(".claude/local/claude"));
+    let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(PathBuf::from);
+    if cfg!(windows) {
+        if let Some(home) = &home {
+            extras.push(home.join(".local").join("bin").join("claude.exe"));
+        }
+        if let Some(appdata) = std::env::var_os("APPDATA") {
+            extras.push(PathBuf::from(appdata).join("npm").join("claude.cmd"));
+        }
+    } else {
+        if let Some(home) = &home {
+            extras.push(home.join(".local/bin/claude"));
+            extras.push(home.join(".npm-global/bin/claude"));
+            extras.push(home.join(".claude/local/claude"));
+        }
+        extras.push(PathBuf::from("/usr/local/bin/claude"));
     }
-    extras.push(PathBuf::from("/usr/local/bin/claude"));
     extras.into_iter().find(|p| p.is_file())
+}
+
+/// On Windows, a GUI app that starts a console program opens a console window for it; this
+/// flag (CREATE_NO_WINDOW) keeps it hidden. No-op elsewhere.
+pub fn hide_console(cmd: &mut Command) -> &mut Command {
+    #[cfg(windows)]
+    cmd.creation_flags(0x0800_0000);
+    cmd
 }
 
 /// Builds the text sent to the CLI through stdin. This is prompt text for the model, not a message
@@ -191,6 +220,7 @@ pub async fn run(app: &AppHandle, id: &str, system: &str, messages: &[Value], r:
     }
 
     let mut cmd = Command::new(&cli);
+    hide_console(&mut cmd);
     cmd.args(["-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--system-prompt-file"])
         .arg(&sys_file)
         .args(["--tools", "", "--no-session-persistence", "--strict-mcp-config", "--model"])
@@ -287,6 +317,7 @@ pub async fn run(app: &AppHandle, id: &str, system: &str, messages: &[Value], r:
 
 pub async fn cli_version(cli: &Path) -> Option<String> {
     let mut cmd = Command::new(cli);
+    hide_console(&mut cmd);
     cmd.arg("--version").stdin(Stdio::null()).kill_on_drop(true);
     if let Some(j) = path_with_cli_dir(cli) {
         cmd.env("PATH", j);

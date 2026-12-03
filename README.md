@@ -11,7 +11,19 @@ It brings three study skills together in one place:
 
 ## Download
 
-Get `Planst_<version>_amd64.AppImage` from the [latest release](https://github.com/pedroHSC01/planst/releases/latest), then:
+From the [latest release](https://github.com/pedroHSC01/planst/releases/latest):
+
+| System | File | How |
+|---|---|---|
+| Linux | `Planst_<version>_amd64.AppImage` | make it executable and run it (below); updates itself |
+| Windows | `Planst_<version>_x64_setup.msi` | installer: Start menu entry, uninstaller, adds WebView2 if missing |
+| Windows | `Planst_<version>_x64_portable.zip` | unzip and double-click `Planst.exe`, no installation |
+
+On Windows the files are not code-signed yet, so SmartScreen may say "Windows protected your PC": click
+**More info › Run anyway**. Windows data lives in `%APPDATA%\br.pepo.estudario\`. The Windows builds do not
+update themselves yet; download new versions from the releases page.
+
+On Linux:
 
 ```bash
 chmod +x Planst_*_amd64.AppImage
@@ -23,7 +35,7 @@ without it the app uses its built-in extractor. To pick an AI provider, see belo
 
 ### Updates
 
-The AppImage updates itself: a few seconds after it opens (and every 6 hours while it stays open) it checks the
+The Linux AppImage updates itself: a few seconds after it opens (and every 6 hours while it stays open) it checks the
 latest release, downloads the new version in the background, checks its signature and asks you to restart.
 Turn it off in Settings › **Updates**. Updates never touch your data, which lives outside the AppImage in
 `~/.local/share/br.pepo.estudario/`: notebooks, settings and your edited skills.
@@ -150,6 +162,7 @@ The file format, the `{{variables}}` and `{{> includes}}`, and how to add a new 
 ```
 planst/
   scripts/           install-dependencies.sh, release.sh (publishes a version)
+  .github/workflows/ ci.yml (tests on every push), windows.yml (MSI + portable zip for each release)
   tests/             cargo test lives in Rust; check-frontend.mjs, e2e.py (Playwright) and fake-claude.sh are here
   src-tauri/         Rust backend: notebooks (JSON), PDF extraction, bridge to the AI providers
     src/ai/          AI providers: catalog, Claude CLI, Anthropic API, OpenAI-compatible, cancellation
