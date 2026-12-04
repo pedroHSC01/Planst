@@ -11,6 +11,7 @@ import { renderMarkdownViewer } from "./viewers/markdown.js";
 import { renderFlashcards } from "./viewers/flashcards.js";
 import { renderQuiz } from "./viewers/quiz.js";
 import { renderMindmap } from "./viewers/mindmap.js";
+import { svg } from "./icons.js";
 import { t } from "./i18n.js";
 
 const body = () => document.getElementById("studio-body");
@@ -60,7 +61,7 @@ function renderMain() {
       title: enabled ? studioDesc(item.kind) : t("studio.needSourcesTitle"),
       onClick: () => { selected = selected === item.kind ? null : item.kind; renderMain(); },
     },
-      h("span", { class: "si-icon", "aria-hidden": "true", text: item.icon }),
+      h("span", { class: "si-icon", html: svg(item.icon, 24) }),
       h("span", { class: "si-label", text: busy ? t("studio.generating") : label }),
       h("span", { class: "si-desc", text: busy ? label : studioDesc(item.kind) }),
       busy ? h("span", { class: "spinner", "aria-hidden": "true" }) : null);
@@ -106,7 +107,7 @@ function noteRow(n) {
     : n.data?.questions ? t("studio.questionsCount", { count: n.data.questions.length }) : "";
   return h("li", { class: "note" },
     h("button", { type: "button", class: "note-open", onClick: () => openNote(n.id) },
-      h("span", { class: "note-ico", "aria-hidden": "true", text: item?.icon || "📝" }),
+      h("span", { class: "note-ico", html: svg(item?.icon || "note", 20) }),
       h("span", { class: "note-main" },
         h("span", { class: "note-title", text: n.title }),
         h("span", { class: "note-meta", text: [count, relDate(n.createdAt)].filter(Boolean).join(" · ") }))),

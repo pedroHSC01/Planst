@@ -2,7 +2,7 @@
 import { invoke } from "./api.js";
 import { openNotebook } from "./store.js";
 import { h, iconBtn, toast, confirmDialog, relDate } from "./util.js";
-import { svg } from "./icons.js";
+import { svg, notebookIcon } from "./icons.js";
 import { t } from "./i18n.js";
 import { isUntitled } from "./migrate.js";
 
@@ -25,7 +25,7 @@ export async function renderHome() {
         h("span", { class: "nb-plus", html: svg("plus", 26) }), h("span", { class: "nb-name", text: t("home.newNotebook") }))),
       list.map((n) => h("li", { class: "nb-wrap" },
         h("button", { type: "button", class: "nb-card", onClick: () => openNotebook(n.id) },
-          h("span", { class: "nb-emoji", "aria-hidden": "true", text: n.emoji || "📓" }),
+          h("span", { class: "nb-icon", html: svg(notebookIcon(n), 34) }),
           h("span", { class: "nb-name", text: n.title ? shownTitle(n.title) : t("home.untitled") }),
           h("span", { class: "nb-meta", text: `${t("sources.count", { count: n.sourceCount || 0 })} · ${relDate(n.updatedAt)}` })),
         iconBtn("trash", t("home.deleteAria", { title: shownTitle(n.title) }), () => remove(n), "nb-del danger-hover"))))));

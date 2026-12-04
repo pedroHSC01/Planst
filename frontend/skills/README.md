@@ -38,6 +38,7 @@ Variables available everywhere: `language` (the answer language, such as "Brazil
 `ui.notebook`, `ui.guided` and `ui.studio` (mode and panel names). The system prompts also get
 `sources` (the student's active sources), `hasSources` and `aux` (the auxiliary materials already in the
 notebook, one per line, so the AI doesn't repeat them). Studio requests get `options`.
+`overview.md` gets `icons`, the icon names a notebook can have (the app ignores any other name).
 Settings › Study sets two choices, available everywhere as flags (exactly one of each group is set):
 `lengthShort`, `lengthBalanced`, `lengthDetailed` (answer length) and `styleEncouraging`, `styleDirect`,
 `styleChallenging` (the tutor's style). Use them with `{{#if lengthShort}}…{{/if}}`.

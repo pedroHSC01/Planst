@@ -5,6 +5,7 @@ import { buildSourcesBlock, studioSystem, overviewPrompt } from "./prompts.js";
 import { parseJsonFromText } from "./practice.js";
 import { isUntitled } from "./migrate.js";
 import { t } from "./i18n.js";
+import { NOTEBOOK_ICONS, iconFromEmoji } from "./icons.js";
 
 export const job = { nb: null, loading: false, error: "", req: null };
 
@@ -23,7 +24,9 @@ export async function generateOverview(nb = state.notebook) {
     nb.overview = { summary: String(obj.summary || ""), topics: arr(obj.topics), questions: arr(obj.questions), sig: sourcesSig(nb), generatedAt: new Date().toISOString() };
     if (isUntitled(nb.title) && obj.suggestedTitle) {
       nb.title = String(obj.suggestedTitle).slice(0, 80);
-      if (obj.emoji) nb.emoji = String(obj.emoji).slice(0, 4);
+      // "emoji" is what overview.md asked for before 0.3.1 (an edited copy of the skill may still ask for it)
+      if (NOTEBOOK_ICONS.includes(obj.icon)) nb.icon = obj.icon;
+      else if (obj.emoji) nb.icon = iconFromEmoji(obj.emoji);
       if (nb === state.notebook) emit("title");
     }
     save(nb);

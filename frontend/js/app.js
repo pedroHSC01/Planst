@@ -2,7 +2,7 @@
 import { invoke } from "./api.js";
 import { toast } from "./util.js";
 import { state, on, emit, save, closeNotebook } from "./store.js";
-import { svg } from "./icons.js";
+import { svg, notebookIcon, NOTEBOOK_ICONS } from "./icons.js";
 import { initLayout, resetLayout } from "./layout.js";
 import { renderHome } from "./home.js";
 import { initSources, openSource } from "./sources.js";
@@ -44,6 +44,7 @@ async function boot() {
     save();
   });
   title.addEventListener("keydown", (e) => { if (e.key === "Enter") title.blur(); });
+  $("nb-icon").addEventListener("click", toggleIconMenu);
   on("title", syncTitle);
 
   on("notebook:open", (nb) => {
@@ -55,6 +56,7 @@ async function boot() {
     document.title = `${nb.title} · Planst`;
   });
   on("notebook:close", () => {
+    closeIconMenu(false);
     $("notebook").hidden = true;
     $("crumb").hidden = true;
     $("home").hidden = false;
@@ -84,8 +86,72 @@ function syncTitle() {
   if (!nb) return;
   // a notebook that was never named follows the interface language
   $("nb-title").value = isUntitled(nb.title) ? t("notebook.untitled") : nb.title;
-  $("nb-emoji").textContent = nb.emoji;
+  const icon = notebookIcon(nb);
+  const b = $("nb-icon");
+  b.innerHTML = svg(icon, 20);
+  const label = t("notebook.changeIcon", { name: t(`notebook.icon.${icon}`) });
+  b.setAttribute("aria-label", label);
+  b.title = label;
   document.title = `${nb.title} · Planst`;
+}
+
+// ---------- notebook icon picker (the button before the title) ----------
+let iconMenu = null;
+
+function closeIconMenu(refocus = true) {
+  if (!iconMenu) return;
+  iconMenu.remove();
+  iconMenu = null;
+  document.removeEventListener("pointerdown", onOutside, true);
+  $("nb-icon").setAttribute("aria-expanded", "false");
+  if (refocus) $("nb-icon").focus();
+}
+
+function onOutside(e) {
+  if (!iconMenu?.contains(e.target) && !$("nb-icon").contains(e.target)) closeIconMenu(false);
+}
+
+function toggleIconMenu() {
+  if (iconMenu) return closeIconMenu();
+  const nb = state.notebook;
+  if (!nb) return;
+  const current = notebookIcon(nb);
+  const anchor = $("nb-icon");
+  iconMenu = document.createElement("div");
+  iconMenu.className = "icon-menu";
+  iconMenu.setAttribute("role", "group");
+  iconMenu.setAttribute("aria-label", t("notebook.iconMenu"));
+  for (const name of NOTEBOOK_ICONS) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "icon-btn";
+    b.innerHTML = svg(name, 20);
+    b.title = t(`notebook.icon.${name}`);
+    b.setAttribute("aria-label", b.title);
+    b.setAttribute("aria-pressed", String(name === current));
+    b.addEventListener("click", () => {
+      nb.icon = name;
+      save();
+      syncTitle();
+      closeIconMenu();
+    });
+    iconMenu.append(b);
+  }
+  // arrows move through the grid (5 per row); Escape closes
+  iconMenu.addEventListener("keydown", (e) => {
+    const items = [...iconMenu.querySelectorAll("button")];
+    const i = items.indexOf(document.activeElement);
+    const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 5, ArrowUp: -5 }[e.key];
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeIconMenu(); }
+    else if (step && i >= 0) { e.preventDefault(); items[Math.min(items.length - 1, Math.max(0, i + step))].focus(); }
+  });
+  document.body.append(iconMenu);
+  const r = anchor.getBoundingClientRect();
+  iconMenu.style.left = `${Math.max(8, r.left)}px`;
+  iconMenu.style.top = `${r.bottom + 6}px`;
+  anchor.setAttribute("aria-expanded", "true");
+  document.addEventListener("pointerdown", onOutside, true);
+  (iconMenu.querySelector('[aria-pressed="true"]') || iconMenu.querySelector("button")).focus();
 }
 
 boot().catch((e) => {

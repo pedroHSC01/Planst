@@ -117,7 +117,9 @@ fn summary(v: &Value, lang: Lang) -> Value {
     json!({
         "id": v.get("id").cloned().unwrap_or(Value::Null),
         "title": v.get("title").cloned().unwrap_or(json!(lang.pick("Untitled", "Sem título"))),
-        "emoji": v.get("emoji").cloned().unwrap_or(json!("📓")),
+        // "icon" is a name from frontend/js/icons.js; notebooks before 0.3.1 only had an "emoji"
+        "icon": v.get("icon").cloned().unwrap_or(Value::Null),
+        "emoji": v.get("emoji").cloned().unwrap_or(Value::Null),
         "updatedAt": v.get("updatedAt").cloned().unwrap_or(json!("")),
         "sourceCount": v.get("sources").and_then(|s| s.as_array()).map(|a| a.len()).unwrap_or(0),
         "noteCount": v.get("notes").and_then(|s| s.as_array()).map(|a| a.len()).unwrap_or(0),
@@ -130,7 +132,7 @@ fn empty_notebook(id: &str, title: &str, now: &str) -> Value {
         "schema": 2,
         "id": id,
         "title": title,
-        "emoji": "📓",
+        "icon": "notebook",
         "createdAt": now,
         "updatedAt": now,
         "sources": [],

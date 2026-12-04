@@ -7,10 +7,11 @@ import { h, btn, iconBtn, toast, openDialog, uid } from "./util.js";
 import { hasActive } from "./overview.js";
 import { buildSourcesBlock, studioSystem, auxSuggestPrompt } from "./prompts.js";
 import { parseJsonFromText } from "./practice.js";
+import { svg } from "./icons.js";
 import { t } from "./i18n.js";
 
-/** Kinds the AI may use, with their icons. Labels are aux.kind.<kind>. */
-export const AUX_KINDS = { video: "🎬", page: "🌐", article: "📰", book: "📚", course: "🎓", exercise: "✏️", tool: "🧰" };
+/** Kinds of auxiliary material and their icon (a name from icons.js). Labels: aux.kind.<kind>. */
+export const AUX_KINDS = { video: "video", page: "globe", article: "article", book: "book", course: "cap", exercise: "pencil", tool: "wrench" };
 /** Answers that must go by before the AI adds another item on its own. */
 export const AUTO_GAP = 3;
 /** Items one answer may add when the student asked for materials. */
@@ -263,7 +264,7 @@ export function renderAuxInline(ids) {
   return h("div", { class: "aux-inline" },
     h("p", { class: "aux-inline-head", text: t("aux.inlineHead", { count: items.length }) }),
     items.map((m) => h("button", { type: "button", class: "aux-chip", title: whereLabel(m), onClick: () => openAux(m) },
-      h("span", { "aria-hidden": "true", text: AUX_KINDS[m.kind] || "🔗" }),
+      h("span", { class: "aux-chip-ico", html: svg(AUX_KINDS[m.kind] || "link", 16) }),
       h("span", { class: "aux-chip-title", text: m.title }),
       h("span", { class: "aux-chip-where", text: whereLabel(m) }))));
 }
@@ -272,7 +273,7 @@ function itemRow(m) {
   const canBeSource = m.url && m.kind !== "video";
   return h("li", { class: `aux-item${m.seen ? "" : " new"}` },
     h("button", { type: "button", class: "aux-open", title: [t("aux.openTitle", { where: whereLabel(m) }), m.why].filter(Boolean).join("\n"), onClick: () => openAux(m) },
-      h("span", { class: "aux-ico", "aria-hidden": "true", text: AUX_KINDS[m.kind] || "🔗" }),
+      h("span", { class: "aux-ico", html: svg(AUX_KINDS[m.kind] || "link", 18) }),
       h("span", { class: "aux-main" },
         h("span", { class: "aux-title" }, m.title, m.seen ? null : h("span", { class: "aux-new", text: t("aux.new") })),
         h("span", { class: "aux-meta", text: [t(`aux.kind.${m.kind}`), whereLabel(m), m.origin === "user" ? t("aux.yours") : ""].filter(Boolean).join(" · ") }),

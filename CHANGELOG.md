@@ -2,6 +2,37 @@
 
 `scripts/release.sh <version>` publishes the section of the matching version as the release notes.
 
+## 0.3.1
+
+The first stable version of the 0.3 series: it brings everything from 0.3.0 beta (palettes, Settings in
+tabs, study preferences, reworked skills, new Studio materials) to everyone, plus new icons.
+
+**English**
+
+- **New icons everywhere.** The emojis that worked as icons are now drawn SVG icons that follow the theme
+  and palette colors and stay sharp at any size: the 13 Studio materials, the kinds of auxiliary material
+  (video, page, article, book, course, exercise, tool) and the saved notes.
+- **An icon for each notebook.** 20 subject icons (biology, chemistry, physics, math, programming, history,
+  law, economics, health, languages, arts, music, astronomy, engineering and more). The AI picks one when it
+  names a new notebook, and you can change it by clicking the icon next to the title. Notebooks that had an
+  emoji get the matching icon on their own.
+- Everything from 0.3.0 beta: six palettes with light and dark versions, text size and reading font,
+  Settings in tabs, study preferences (answer length and tutor style), skills grounded in how people learn,
+  and Cornell notes, practice exercises and *Explain it simply* in the Studio.
+
+**Português**
+
+- **Ícones novos em todo lugar.** Os emojis que faziam papel de ícone viraram ícones SVG desenhados, que
+  seguem as cores do tema e da paleta e ficam nítidos em qualquer tamanho: os 13 materiais do Estúdio, os
+  tipos de material auxiliar (vídeo, página, artigo, livro, curso, exercício, ferramenta) e as notas salvas.
+- **Um ícone para cada caderno.** 20 ícones de assunto (biologia, química, física, matemática, programação,
+  história, direito, economia, saúde, idiomas, artes, música, astronomia, engenharia e outros). A IA escolhe
+  um quando dá nome a um caderno novo, e você troca clicando no ícone ao lado do título. Cadernos que tinham
+  um emoji recebem o ícone correspondente sozinhos.
+- Tudo da 0.3.0 beta: seis paletas com versão clara e escura, tamanho do texto e fonte de leitura,
+  Configurações em abas, preferências de estudo (tamanho das respostas e estilo do tutor), skills baseadas
+  em como aprendemos, e notas Cornell, exercícios e *Explicação simples* no Estúdio.
+
 ## 0.3.0-beta.1
 
 Beta: try it from the releases page. Installed apps don't update to betas on their own.

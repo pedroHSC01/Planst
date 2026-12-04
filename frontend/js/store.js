@@ -3,6 +3,7 @@ import { invoke } from "./api.js";
 import { toast } from "./util.js";
 import { t } from "./i18n.js";
 import { migrateNotebook } from "./migrate.js";
+import { notebookIcon } from "./icons.js";
 
 const listeners = new Map();
 export function on(evt, fn) {
@@ -24,7 +25,7 @@ export function normalize(nb) {
   migrateNotebook(nb);
   const now = new Date().toISOString();
   nb.title ||= t("notebook.untitled");
-  nb.emoji ||= "📓";
+  nb.icon = notebookIcon(nb); // notebooks before 0.3.1 had an emoji instead
   nb.createdAt ||= now;
   nb.updatedAt ||= now;
   nb.sources = Array.isArray(nb.sources) ? nb.sources : [];

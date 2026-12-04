@@ -3,6 +3,7 @@
 import { render } from "./skills.js";
 import { t } from "./i18n.js";
 import { prefVars } from "./prefs.js";
+import { NOTEBOOK_ICONS } from "./icons.js";
 
 export const MAX_SOURCE_CHARS = 600_000; // ~150k tokens; sources beyond this are cut
 
@@ -67,9 +68,9 @@ export function studioSystem(sourcesBlock) {
   return render("study-notebook/studio", common({ sources: sourcesBlock }));
 }
 
-/** Overview request; the answer is JSON {suggestedTitle, emoji, summary, topics, questions}. */
+/** Overview request; the answer is JSON {suggestedTitle, icon, summary, topics, questions}. */
 export function overviewPrompt() {
-  return render("study-notebook/overview", common());
+  return render("study-notebook/overview", common({ icons: NOTEBOOK_ICONS.join(", ") }));
 }
 
 const MD = "markdown";
@@ -77,22 +78,22 @@ const JSON_ = "json";
 
 /**
  * Studio buttons, in display order. `kind` is also the note kind saved in the notebook.
- * Label and description come from i18n: studio.items.<kind>.label / .desc.
+ * Label and description come from i18n: studio.items.<kind>.label / .desc. `icon` is a name from icons.js.
  */
 export const STUDIO = [
-  { kind: "briefing", icon: "📄", output: MD, skill: "study-notebook/outputs/briefing" },
-  { kind: "guide", icon: "🧭", output: MD, skill: "study-notebook/outputs/study-guide" },
-  { kind: "faq", icon: "❓", output: MD, skill: "study-notebook/outputs/faq" },
-  { kind: "timeline", icon: "🕰️", output: MD, skill: "study-notebook/outputs/timeline" },
-  { kind: "mindmap", icon: "🕸️", output: JSON_, skill: "study-notebook/outputs/mind-map" },
-  { kind: "glossary", icon: "🔤", output: MD, skill: "study-notebook/outputs/glossary" },
-  { kind: "podcast", icon: "🎙️", output: MD, skill: "study-notebook/outputs/podcast" },
-  { kind: "report", icon: "📝", output: MD, skill: "study-notebook/outputs/report" },
-  { kind: "cornell", icon: "🗒️", output: MD, skill: "study-notebook/outputs/cornell" },
-  { kind: "exercises", icon: "🏋️", output: MD, skill: "study-notebook/outputs/exercises" },
-  { kind: "feynman", icon: "💡", output: MD, skill: "study-notebook/outputs/feynman" },
-  { kind: "flashcards", icon: "🗂️", output: JSON_, skill: "flashcards-quiz/flashcards" },
-  { kind: "quiz", icon: "✅", output: JSON_, skill: "flashcards-quiz/quiz" },
+  { kind: "briefing", icon: "briefing", output: MD, skill: "study-notebook/outputs/briefing" },
+  { kind: "guide", icon: "compass", output: MD, skill: "study-notebook/outputs/study-guide" },
+  { kind: "faq", icon: "faq", output: MD, skill: "study-notebook/outputs/faq" },
+  { kind: "timeline", icon: "timeline", output: MD, skill: "study-notebook/outputs/timeline" },
+  { kind: "mindmap", icon: "mindmap", output: JSON_, skill: "study-notebook/outputs/mind-map" },
+  { kind: "glossary", icon: "glossary", output: MD, skill: "study-notebook/outputs/glossary" },
+  { kind: "podcast", icon: "mic", output: MD, skill: "study-notebook/outputs/podcast" },
+  { kind: "report", icon: "report", output: MD, skill: "study-notebook/outputs/report" },
+  { kind: "cornell", icon: "cornell", output: MD, skill: "study-notebook/outputs/cornell" },
+  { kind: "exercises", icon: "worksheet", output: MD, skill: "study-notebook/outputs/exercises" },
+  { kind: "feynman", icon: "bulb", output: MD, skill: "study-notebook/outputs/feynman" },
+  { kind: "flashcards", icon: "flashcards", output: JSON_, skill: "flashcards-quiz/flashcards" },
+  { kind: "quiz", icon: "quiz", output: JSON_, skill: "flashcards-quiz/quiz" },
 ];
 
 export function studioLabel(kind) {

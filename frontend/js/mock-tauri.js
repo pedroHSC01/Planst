@@ -29,7 +29,7 @@ Factors such as light intensity, CO2 concentration and temperature limit the spe
 
 C4 plants, such as corn and sugarcane, have an adaptation that concentrates CO2 around the enzyme rubisco, reducing photorespiration in hot climates. CAM plants, such as cacti, open their stomata at night to save water.`;
 
-const OVERVIEW = { suggestedTitle: "Photosynthesis", emoji: "🌱", summary: "The material explains how plants convert light into chemical energy in the chloroplasts [F1, p. 1]. It describes the light phase and the Calvin cycle [F1, p. 2] and the C4 and CAM adaptations [F1, p. 3].", topics: ["Chloroplasts and chlorophyll", "Overall equation", "Light phase", "Calvin cycle", "Limiting factors", "C4 and CAM plants"], questions: ["Where does each phase of photosynthesis happen?", "What limits the speed of photosynthesis?", "What is the difference between C4 and CAM plants?"] };
+const OVERVIEW = { suggestedTitle: "Photosynthesis", icon: "leaf", summary: "The material explains how plants convert light into chemical energy in the chloroplasts [F1, p. 1]. It describes the light phase and the Calvin cycle [F1, p. 2] and the C4 and CAM adaptations [F1, p. 3].", topics: ["Chloroplasts and chlorophyll", "Overall equation", "Light phase", "Calvin cycle", "Limiting factors", "C4 and CAM plants"], questions: ["Where does each phase of photosynthesis happen?", "What limits the speed of photosynthesis?", "What is the difference between C4 and CAM plants?"] };
 
 const CARDS = { cards: [
   { front: "Where does photosynthesis happen in plant cells?", back: "In the chloroplasts, organelles that contain chlorophyll.", source: "[F1, p. 1]", topic: "Chloroplasts" },
@@ -152,11 +152,11 @@ const loadSettings = () => {
 
 const handlers = {
   list_notebooks: () => ids().map((id) => get(`mock:nb:${id}`, null)).filter(Boolean)
-    .map((n) => ({ id: n.id, title: n.title, emoji: n.emoji, updatedAt: n.updatedAt, sourceCount: n.sources.length, noteCount: n.notes.length }))
+    .map((n) => ({ id: n.id, title: n.title, icon: n.icon, emoji: n.emoji, updatedAt: n.updatedAt, sourceCount: n.sources.length, noteCount: n.notes.length }))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
   create_notebook: ({ title }) => {
     const id = newId();
-    const nb = { schema: 2, id, title, emoji: "📓", createdAt: nowISO(), updatedAt: nowISO(), sources: [], chats: { notebook: [], guided: [] }, notes: [], overview: null };
+    const nb = { schema: 2, id, title, icon: "notebook", createdAt: nowISO(), updatedAt: nowISO(), sources: [], chats: { notebook: [], guided: [] }, notes: [], overview: null };
     LS.setItem(`mock:nb:${id}`, JSON.stringify(nb));
     LS.setItem("mock:ids", JSON.stringify([...ids(), id]));
     return nb;
