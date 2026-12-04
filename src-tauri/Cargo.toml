@@ -1,6 +1,6 @@
 [package]
 name = "planst"
-version = "0.3.0-beta.1"
+version = "0.3.1"
 license = "MIT"
 description = "Planst: a study notebook app with AI"
 edition = "2021"
